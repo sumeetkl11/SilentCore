@@ -1,0 +1,35 @@
+spring:
+  config:
+    import: ""
+  datasource:
+    url: jdbc:h2:mem:pulseguard_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+  flyway:
+    enabled: false
+  kafka:
+    listener:
+      auto-startup: false
+
+management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
+
+pulseguard:
+  jwt:
+    secret: test-only-32-byte-jwt-signing-key-123456
+    access-ttl-seconds: 900
+    refresh-ttl-days: 7
+  crypto:
+    headers-aes-key-base64: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+  ssrf:
+    allow-local-chaos-in-dev: true
+  ai:
+    api-key: ""
