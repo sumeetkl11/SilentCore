@@ -17,6 +17,13 @@ spring:
         enabled: false
   kafka:
     bootstrap-servers: localhost:9092
+    ssl:
+      trust-store-location: ""
+      trust-store-type: ""
+    properties:
+      "[security.protocol]": PLAINTEXT
+      "[sasl.mechanism]": ""
+      "[sasl.jaas.config]": ""
     listener:
       auto-startup: false
 
@@ -30,7 +37,12 @@ management:
         enabled: false
   tracing:
     export:
-      enabled: false
+      otlp:
+        enabled: false
+  logging:
+    export:
+      otlp:
+        enabled: false
 
 pulseguard:
   jwt:

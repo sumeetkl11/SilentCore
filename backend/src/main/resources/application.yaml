@@ -55,14 +55,23 @@ management:
       export:
         enabled: ${OTEL_ENABLED:false}
         url: ${OTEL_METRICS_URL:http://localhost:4318/v1/metrics}
+        headers:
+          Authorization: ${OTEL_AUTH_HEADER:}
   tracing:
     export:
-      enabled: ${OTEL_ENABLED:false}
+      otlp:
+        enabled: ${OTEL_ENABLED:false}
+  logging:
+    export:
+      otlp:
+        enabled: ${OTEL_ENABLED:false}
   opentelemetry:
     tracing:
       export:
         otlp:
           endpoint: ${OTEL_TRACES_URL:http://localhost:4318/v1/traces}
+          headers:
+            Authorization: ${OTEL_AUTH_HEADER:}
 
 resilience4j:
   circuitbreaker:
