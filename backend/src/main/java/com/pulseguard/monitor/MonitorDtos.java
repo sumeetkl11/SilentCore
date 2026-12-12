@@ -1,0 +1,106 @@
+package com.pulseguard.monitor;
+
+import com.pulseguard.monitor.MonitorEntity.HealthState;
+import com.pulseguard.monitor.MonitorEntity.HttpMethod;
+import com.pulseguard.monitor.MonitorEntity.PresetMode;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+public final class MonitorDtos {
+
+    private MonitorDtos() {
+    }
+
+    public record MonitorSummaryDto(
+            UUID id,
+            String name,
+            String targetUrl,
+            HttpMethod httpMethod,
+            PresetMode presetMode,
+            int intervalSeconds,
+            HealthState healthState,
+            int consecutiveFailures,
+            Integer sslDaysRemaining,
+            boolean paused,
+            boolean driftDetectionEnabled,
+            String latestDriftSeverity,
+            Integer lastLatencyMs,
+            Instant nextCheckAt
+    ) {
+        public static MonitorSummaryDto from(MonitorEntity e) {
+            return new MonitorSummaryDto(
+                    e.getId(), e.getName(), e.getTargetUrl(), e.getHttpMethod(),
+                    e.getPresetMode(), e.getIntervalSeconds(), e.getHealthState(),
+                    e.getConsecutiveFailures(), e.getSslDaysRemaining(), e.isPaused(),
+                    e.isDriftDetectionEnabled(), "NONE", null, e.getNextCheckAt());
+        }
+    }
+
+    public record MonitorDetailDto(
+            UUID id,
+            String name,
+            String targetUrl,
+            HttpMethod httpMethod,
+            PresetMode presetMode,
+            int intervalSeconds,
+            HealthState healthState,
+            int consecutiveFailures,
+            Integer sslDaysRemaining,
+            boolean paused,
+            boolean driftDetectionEnabled,
+            String latestDriftSeverity,
+            Integer lastLatencyMs,
+            Instant nextCheckAt,
+            String requestBody,
+            List<String> headerNamesPreview,
+            int degradedLatencyMs,
+            int timeoutMs,
+            Object activeBaseline,
+            List<Object> recentRollups
+    ) {
+        public static MonitorDetailDto from(MonitorEntity e) {
+            return new MonitorDetailDto(
+                    e.getId(), e.getName(), e.getTargetUrl(), e.getHttpMethod(),
+                    e.getPresetMode(), e.getIntervalSeconds(), e.getHealthState(),
+                    e.getConsecutiveFailures(), e.getSslDaysRemaining(), e.isPaused(),
+                    e.isDriftDetectionEnabled(), "NONE", null, e.getNextCheckAt(),
+                    e.getRequestBody(), e.getHeaderNamesPreview(),
+                    e.getDegradedLatencyMs(), e.getTimeoutMs(), null, List.of());
+        }
+    }
+
+    public record CreateMonitorRequest(
+            @NotBlank @Size(min = 2, max = 120) String name,
+            @NotBlank @Size(min = 10, max = 2048) String targetUrl,
+            @NotNull HttpMethod httpMethod,
+            @Size(max = 16384) String requestBody,
+            Map<String, String> headers,
+            PresetMode presetMode,
+            Integer intervalSeconds,
+            Integer degradedLatencyMs,
+            Integer timeoutMs,
+            Boolean driftDetectionEnabled
+    ) {
+    }
+
+    public record UpdateMonitorRequest(
+            @Size(min = 2, max = 120) String name,
+            @Size(min = 10, max = 2048) String targetUrl,
+            HttpMethod httpMethod,
+            @Size(max = 16384) String requestBody,
+            Map<String, String> headers,
+            PresetMode presetMode,
+            Integer intervalSeconds,
+            Integer degradedLatencyMs,
+            Integer timeoutMs,
+            Boolean driftDetectionEnabled,
+            Boolean paused
+    ) {
+    }
+}
