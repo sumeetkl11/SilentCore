@@ -1,8 +1,6 @@
 spring:
   application:
     name: pulseguard
-  config:
-    import: "optional:file:.env[.properties],optional:file:../.env[.properties]"
   threads:
     virtual:
       enabled: true
@@ -27,6 +25,8 @@ spring:
     redis:
       url: ${UPSTASH_REDIS_URL:redis://localhost:6379}
       timeout: 3s
+      repositories:
+        enabled: false
   kafka:
     bootstrap-servers: ${AIVEN_KAFKA_BOOTSTRAP:localhost:9092}
     ssl:
@@ -55,6 +55,9 @@ management:
       export:
         enabled: ${OTEL_ENABLED:false}
         url: ${OTEL_METRICS_URL:http://localhost:4318/v1/metrics}
+  tracing:
+    export:
+      enabled: ${OTEL_ENABLED:false}
   opentelemetry:
     tracing:
       export:

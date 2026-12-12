@@ -1,6 +1,4 @@
 spring:
-  config:
-    import: ""
   datasource:
     url: jdbc:h2:mem:pulseguard_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
     driver-class-name: org.h2.Driver
@@ -12,15 +10,27 @@ spring:
       ddl-auto: create-drop
   flyway:
     enabled: false
+  data:
+    redis:
+      url: redis://localhost:6379
+      repositories:
+        enabled: false
   kafka:
+    bootstrap-servers: localhost:9092
     listener:
       auto-startup: false
 
 management:
+  health:
+    redis:
+      enabled: false
   otlp:
     metrics:
       export:
         enabled: false
+  tracing:
+    export:
+      enabled: false
 
 pulseguard:
   jwt:
