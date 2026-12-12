@@ -16,14 +16,20 @@ certs/
 # Java / Maven
 backend/target/
 target/
+backend/.mvn/wrapper/*.jar
 
 # Frontend / Node
 frontend/node_modules/
 frontend/dist/
 node_modules/
 dist/
+coverage/
+*.tsbuildinfo
+.eslintcache
 
-# OS / Logs
+# OS / Logs / Temp
 .DS_Store
 Thumbs.db
 *.log
+*.tmp
+*.swp

@@ -1,0 +1,30 @@
+# Optional local container stack for PulseGuard.
+# Host storage rule: configure Docker Desktop WSL2 disk image location on D:\DockerData
+# (or D:\software\Installed\DockerData) before starting containers so C: stays protected.
+# Cloud free tiers (Neon, Upstash, Aiven, Resend) provide the stateful data plane.
+
+services:
+  otel-lgtm:
+    image: grafana/otel-lgtm:latest
+    profiles: ["observability"]
+    ports:
+      - "3000:3000"
+      - "4317:4317"
+      - "4318:4318"
+    volumes:
+      - otel_data:/data
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    profiles: ["app"]
+    env_file:
+      - .env
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./certs:/app/certs:ro
+
+volumes:
+  otel_data:

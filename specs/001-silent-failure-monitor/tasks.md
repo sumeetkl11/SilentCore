@@ -24,7 +24,7 @@ description: "Swarm & Boost-ready task list for PulseGuard (001-silent-failure-m
 **Purpose**: Initialize backend and frontend skeletons on `D:\codes\PulseGuard` with exact verified versions from `docs/01-research-verification.md`.
 
 ### Batch S1 (Sequential Root Config)
-- [ ] T001 Create root `.gitignore`, `.env.example`, and optional `D:\DockerData`-targeted `compose.yaml` in `D:\codes\PulseGuard\.gitignore`, `D:\codes\PulseGuard\.env.example`, and `D:\codes\PulseGuard\compose.yaml`
+- [X] T001 Create root `.gitignore`, `.env.example`, and optional `D:\DockerData`-targeted `compose.yaml` in `D:\codes\PulseGuard\.gitignore`, `D:\codes\PulseGuard\.env.example`, and `D:\codes\PulseGuard\compose.yaml`
   - `Owned Files`: `.gitignore`, `.env.example`, `compose.yaml` | `Dependencies`: None | `Parallel-Safe`: No | `Exact Verification Check`: Confirm `.env.example` lists all cloud keys with placeholder values only (`0` real secrets) and `.agents/` + `.env` are git-ignored.
 
 ### Batch S2 (Parallel Project Scaffolds — Disjoint Backend vs Frontend Trees)
