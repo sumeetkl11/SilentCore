@@ -14,9 +14,13 @@ import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -40,6 +44,9 @@ class AuthRefreshRotationTest {
     @Autowired
     private JwtDecoder jwtDecoder;
 
+    @Autowired(required = false)
+    private org.springframework.boot.kafka.autoconfigure.KafkaProperties kafkaProperties;
+
     @BeforeEach
     void cleanDb() {
         refreshSessionRepository.deleteAll();
@@ -48,82 +55,49 @@ class AuthRefreshRotationTest {
 
     @Test
     void registersUserLogsInAndEnforcesDuplicateConflict() throws Exception {
-        MvcResult regResult = mockMvc.perform(post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "email": "Owner@PulseGuard.dev",
-                                  "password": "StrongPassword123!",
-                                  "displayName": "Owner Dev"
-                                }
-                                """))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
-                .andExpect(jsonPath("$.expiresInSeconds").value(900))
-                .andExpect(jsonPath("$.user.email").value("owner@pulseguard.dev"))
-                .andExpect(jsonPath("$.user.monitorQuota").value(25))
-                .andReturn();
-
-        JsonNode regJson = jsonMapper.readTree(regResult.getResponse().getContentAsString());
+        JsonNode regJson = registerUser("Owner@PulseGuard.dev", "Owner Dev");
         String accessToken = regJson.get("accessToken").asString();
         Jwt decoded = jwtDecoder.decode(accessToken);
         assertThat(decoded.getSubject()).isNotBlank();
         assertThat(decoded.getClaimAsString("email")).isEqualTo("owner@pulseguard.dev");
+        assertThat(regJson.get("user").get("monitorQuota").asInt()).isEqualTo(25);
+        assertThat(regJson.get("expiresInSeconds").asInt()).isEqualTo(900);
 
-        // Protected endpoint rejects missing token and accepts valid Bearer JWT
+        // Protected endpoint rejects missing/invalid token with RFC 7807 ProblemDetail
         mockMvc.perform(get("/api/v1/auth/me"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errorCode").value("INVALID_CREDENTIALS"))
+                .andExpect(jsonPath("$.instance").value("/api/v1/auth/me"));
 
-        mockMvc.perform(get("/api/v1/auth/me")
-                        .header("Authorization", "Bearer " + accessToken))
+        mockMvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer malformed.jwt.token"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errorCode").value("INVALID_CREDENTIALS"));
+
+        mockMvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + accessToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("owner@pulseguard.dev"));
 
         // Duplicate registration yields 409 CONFLICT
         mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "email": "owner@pulseguard.dev",
-                                  "password": "StrongPassword123!",
-                                  "displayName": "Owner Dev"
-                                }
-                                """))
+                        .content(authPayload("owner@pulseguard.dev", "StrongPassword123!", "Owner Dev")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errorCode").value("CONFLICT"));
 
         // Invalid password yields 401 INVALID_CREDENTIALS
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "email": "owner@pulseguard.dev",
-                                  "password": "WrongPassword!"
-                                }
-                                """))
+                        .content("{\"email\":\"owner@pulseguard.dev\",\"password\":\"WrongPassword!\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.errorCode").value("INVALID_CREDENTIALS"));
     }
 
     @Test
     void rotatesRefreshTokenAndRevokesSessionFamilyOnReplay() throws Exception {
-        MvcResult regResult = mockMvc.perform(post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "email": "rotate@pulseguard.dev",
-                                  "password": "StrongPassword123!",
-                                  "displayName": "Rotate User"
-                                }
-                                """))
-                .andExpect(status().isCreated())
-                .andReturn();
+        String refresh1 = registerUser("rotate@pulseguard.dev", "Rotate User").get("refreshToken").asString();
 
-        String refresh1 = jsonMapper.readTree(regResult.getResponse().getContentAsString())
-                .get("refreshToken").asString();
-
-        // First refresh rotates refresh1 -> refresh2
         MvcResult refResult = mockMvc.perform(post("/api/v1/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"refreshToken\":\"" + refresh1 + "\"}"))
@@ -136,23 +110,18 @@ class AuthRefreshRotationTest {
                 .get("refreshToken").asString();
         assertThat(refresh2).isNotEqualTo(refresh1);
 
-        // Verify DB stores SHA-256 hex hashes (64 chars), never raw tokens
-        assertThat(refreshSessionRepository.findAll())
-                .hasSize(2)
-                .allSatisfy(session -> {
-                    assertThat(session.getTokenHash()).hasSize(64);
-                    assertThat(session.getTokenHash()).isNotEqualTo(refresh1);
-                    assertThat(session.getTokenHash()).isNotEqualTo(refresh2);
-                });
+        assertThat(refreshSessionRepository.findAll()).hasSize(2).allSatisfy(session -> {
+            assertThat(session.getTokenHash()).hasSize(64);
+            assertThat(session.getTokenHash()).isNotEqualTo(refresh1);
+            assertThat(session.getTokenHash()).isNotEqualTo(refresh2);
+        });
 
-        // Replaying stale refresh1 triggers TOKEN_REUSED and revokes active refresh2
         mockMvc.perform(post("/api/v1/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"refreshToken\":\"" + refresh1 + "\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.errorCode").value("TOKEN_REUSED"));
 
-        // Active refresh2 must now also be revoked
         mockMvc.perform(post("/api/v1/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"refreshToken\":\"" + refresh2 + "\"}"))
@@ -162,20 +131,7 @@ class AuthRefreshRotationTest {
 
     @Test
     void logoutRevokesRefreshSession() throws Exception {
-        MvcResult regResult = mockMvc.perform(post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "email": "logout@pulseguard.dev",
-                                  "password": "StrongPassword123!",
-                                  "displayName": "Logout User"
-                                }
-                                """))
-                .andExpect(status().isCreated())
-                .andReturn();
-
-        String refresh = jsonMapper.readTree(regResult.getResponse().getContentAsString())
-                .get("refreshToken").asString();
+        String refresh = registerUser("logout@pulseguard.dev", "Logout User").get("refreshToken").asString();
 
         mockMvc.perform(post("/api/v1/auth/logout")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -186,5 +142,51 @@ class AuthRefreshRotationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"refreshToken\":\"" + refresh + "\"}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void expiredRefreshTokenDoesNotRevokeOtherActiveSessionsAndKafkaTestProfileIsIsolated() throws Exception {
+        String activeRefresh = registerUser("expiry@pulseguard.dev", "Expiry User").get("refreshToken").asString();
+        UserEntity user = userRepository.findByEmailIgnoreCase("expiry@pulseguard.dev").orElseThrow();
+
+        String expiredRaw = "expired-stale-token-value-123456";
+        Instant past = Instant.now().minus(10, ChronoUnit.DAYS);
+        refreshSessionRepository.save(new RefreshSessionEntity(
+                user.getId(), AuthService.sha256Hex(expiredRaw), past.plus(7, ChronoUnit.DAYS), past));
+
+        for (int i = 0; i < 2; i++) {
+            mockMvc.perform(post("/api/v1/auth/refresh")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"refreshToken\":\"" + expiredRaw + "\"}"))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.errorCode").value("INVALID_CREDENTIALS"));
+        }
+
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + activeRefresh + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty());
+
+        assertThat(kafkaProperties).isNotNull();
+        assertThat(kafkaProperties.getProperties()).containsEntry("security.protocol", "PLAINTEXT");
+        assertThat(kafkaProperties.getSsl().getTrustStoreLocation()).isNull();
+    }
+
+    private JsonNode registerUser(String email, String displayName) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(authPayload(email, "StrongPassword123!", displayName)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                .andReturn();
+        return jsonMapper.readTree(result.getResponse().getContentAsString());
+    }
+
+    private static String authPayload(String email, String password, String displayName) {
+        return """
+                {"email":"%s","password":"%s","displayName":"%s"}
+                """.formatted(email, password, displayName);
     }
 }
