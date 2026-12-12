@@ -36,6 +36,11 @@ class SsrfGuardTest {
             "http://[fd00::1]/ula",
             "http://[fe80::1]/link-local",
             "http://[::ffff:169.254.169.254]/latest/meta-data",
+            "http://[64:ff9b::169.254.169.254]/latest/meta-data",
+            "http://[2002:a9fe:a9fe::]/latest/meta-data",
+            "http://[::ffff:0:169.254.169.254]/latest/meta-data",
+            "http://[100::1]/discard",
+            "http://a.b",
             "file:///etc/passwd",
             "ftp://example.com/file"
     })
@@ -95,6 +100,27 @@ class SsrfGuardTest {
                 .isInstanceOf(PulseGuardException.class);
 
         assertThatThrownBy(() -> guard.validateAndResolve("http://localhost:8080/api/v1/chaos/../monitors", true))
+                .isInstanceOf(PulseGuardException.class)
+                .extracting(ex -> ((PulseGuardException) ex).getErrorCode())
+                .isEqualTo(PulseGuardException.ErrorCode.SSRF_BLOCKED);
+
+        assertThatThrownBy(() -> guard.validateAndResolve("http://localhost:8080/api/v1/chaos/%2e%2e/monitors", true))
+                .isInstanceOf(PulseGuardException.class)
+                .extracting(ex -> ((PulseGuardException) ex).getErrorCode())
+                .isEqualTo(PulseGuardException.ErrorCode.SSRF_BLOCKED);
+
+        assertThatThrownBy(() -> guard.validateAndResolve("http://localhost:8080/api/v1/chaos/state", true))
+                .isInstanceOf(PulseGuardException.class)
+                .extracting(ex -> ((PulseGuardException) ex).getErrorCode())
+                .isEqualTo(PulseGuardException.ErrorCode.SSRF_BLOCKED);
+
+        assertThatThrownBy(() -> guard.validateAndResolve("http://127.0.0.1:6379/api/v1/chaos/target", true))
+                .isInstanceOf(PulseGuardException.class)
+                .extracting(ex -> ((PulseGuardException) ex).getErrorCode())
+                .isEqualTo(PulseGuardException.ErrorCode.SSRF_BLOCKED);
+
+        String longUrl = "https://api.public.test/" + "a".repeat(2050);
+        assertThatThrownBy(() -> guard.validateAndResolve(longUrl, false))
                 .isInstanceOf(PulseGuardException.class)
                 .extracting(ex -> ((PulseGuardException) ex).getErrorCode())
                 .isEqualTo(PulseGuardException.ErrorCode.SSRF_BLOCKED);

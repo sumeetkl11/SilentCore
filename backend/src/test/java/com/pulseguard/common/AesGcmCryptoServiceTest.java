@@ -56,5 +56,10 @@ class AesGcmCryptoServiceTest {
         String shortKey = Base64.getEncoder().encodeToString("short".getBytes(StandardCharsets.UTF_8));
         assertThatThrownBy(() -> new AesGcmCryptoService(shortKey, JsonMapper.builder().build()))
                 .isInstanceOf(IllegalArgumentException.class);
+
+        assertThatThrownBy(() -> crypto.encryptJsonMap(Map.of("X-Test", "val\r\nInjected: true")))
+                .isInstanceOf(PulseGuardException.class);
+        assertThatThrownBy(() -> crypto.encryptJsonMap(Map.of("  ", "val")))
+                .isInstanceOf(PulseGuardException.class);
     }
 }
