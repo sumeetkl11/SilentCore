@@ -1,0 +1,161 @@
+package com.pulseguard.ai;
+
+import com.google.genai.Client;
+import com.google.genai.types.EmbedContentConfig;
+import com.google.genai.types.EmbedContentResponse;
+import com.google.genai.types.GenerateContentConfig;
+import com.google.genai.types.GenerateContentResponse;
+import com.google.genai.types.GenerateContentResponseUsageMetadata;
+import com.google.genai.types.Schema;
+import com.google.genai.types.Type;
+import com.google.genai.types.UsageMetadata;
+import com.pulseguard.ai.AiDtos.AiExplanationDto;
+import com.pulseguard.common.PulseGuardException;
+import com.pulseguard.common.PulseGuardException.ErrorCode;
+import jakarta.annotation.PreDestroy;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+@Component
+public class GeminiClientAdapter {
+
+    private static final Logger log = LoggerFactory.getLogger(GeminiClientAdapter.class);
+
+    public record GenerationResult(
+            AiExplanationDto explanation,
+            int promptTokens,
+            int completionTokens,
+            String modelName
+    ) {
+    }
+
+    public record EmbeddingResult(
+            float[] vector,
+            int promptTokens,
+            String modelName
+    ) {
+    }
+
+    private static final Schema EXPLANATION_SCHEMA = Schema.builder()
+            .type(Type.Known.OBJECT)
+            .properties(Map.of(
+                    "summary", Schema.builder().type(Type.Known.STRING).build(),
+                    "probableImpact", Schema.builder().type(Type.Known.STRING).build(),
+                    "recommendedChecks", Schema.builder()
+                            .type(Type.Known.ARRAY)
+                            .items(Schema.builder().type(Type.Known.STRING).build())
+                            .build(),
+                    "evidenceCitations", Schema.builder()
+                            .type(Type.Known.ARRAY)
+                            .items(Schema.builder().type(Type.Known.STRING).build())
+                            .build()))
+            .required(List.of("summary", "probableImpact", "recommendedChecks", "evidenceCitations"))
+            .build();
+
+    private final Client client;
+    private final String model;
+    private final String embeddingModel;
+    private final int embeddingDimensions;
+    private final JsonMapper jsonMapper;
+
+    @Autowired
+    public GeminiClientAdapter(
+            @Value("${pulseguard.ai.api-key:}") String apiKey,
+            @Value("${pulseguard.ai.model:gemini-4-hydrogen}") String model,
+            @Value("${pulseguard.ai.embedding-model:gemini-embedding-001}") String embeddingModel,
+            @Value("${pulseguard.ai.embedding-dimensions:768}") int embeddingDimensions,
+            JsonMapper jsonMapper) {
+        this.model = model;
+        this.embeddingModel = embeddingModel;
+        this.embeddingDimensions = embeddingDimensions;
+        this.jsonMapper = jsonMapper;
+        this.client = (apiKey != null && !apiKey.isBlank())
+                ? Client.builder().apiKey(apiKey.trim()).build()
+                : null;
+    }
+
+    public boolean isEnabled() {
+        return client != null;
+    }
+
+    public String explainModel() {
+        return model;
+    }
+
+    public String embeddingModel() {
+        return embeddingModel;
+    }
+
+    public GenerationResult generateDriftExplanation(String prompt) {
+        if (!isEnabled()) {
+            throw new PulseGuardException(
+                    ErrorCode.AI_DISABLED,
+                    "AI analysis is disabled because pulseguard.ai.api-key is not configured");
+        }
+        try {
+            GenerateContentConfig config = GenerateContentConfig.builder()
+                    .responseMimeType("application/json")
+                    .responseSchema(EXPLANATION_SCHEMA)
+                    .temperature(0.2f)
+                    .build();
+            GenerateContentResponse response = client.models.generateContent(model, prompt, config);
+            AiExplanationDto parsed = jsonMapper.readValue(response.text(), AiExplanationDto.class);
+            GenerateContentResponseUsageMetadata usage = response.usageMetadata().orElse(null);
+            int promptTokens = usage != null ? usage.promptTokenCount().orElse(0) : 0;
+            int completionTokens = usage != null ? usage.candidatesTokenCount().orElse(0) : 0;
+            return new GenerationResult(parsed, promptTokens, completionTokens, model);
+        } catch (RuntimeException ex) {
+            throw new PulseGuardException(
+                    ErrorCode.AI_DISABLED,
+                    "Gemini explanation request failed: " + ex.getMessage(),
+                    ex);
+        }
+    }
+
+    public Optional<EmbeddingResult> embedText(String text) {
+        if (!isEnabled() || text == null || text.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            EmbedContentConfig config = EmbedContentConfig.builder()
+                    .outputDimensionality(embeddingDimensions)
+                    .build();
+            EmbedContentResponse response = client.models.embedContent(embeddingModel, text, config);
+            List<Float> values = response.embeddings()
+                    .filter(list -> !list.isEmpty())
+                    .flatMap(list -> list.get(0).values())
+                    .orElse(List.of());
+            if (values.size() != embeddingDimensions) {
+                log.warn("Unexpected Gemini embedding dimension: expected {}, got {}", embeddingDimensions, values.size());
+                return Optional.empty();
+            }
+            float[] vector = new float[embeddingDimensions];
+            for (int i = 0; i < embeddingDimensions; i++) {
+                vector[i] = values.get(i);
+            }
+            int promptTokens = response.usageMetadata()
+                    .flatMap(UsageMetadata::promptTokenCount)
+                    .orElse(0);
+            return Optional.of(new EmbeddingResult(vector, promptTokens, embeddingModel));
+        } catch (RuntimeException ex) {
+            log.warn("Gemini embedding failed gracefully: {}", ex.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    @PreDestroy
+    void close() {
+        if (client != null) {
+            client.close();
+        }
+    }
+}
