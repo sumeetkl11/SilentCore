@@ -24,6 +24,9 @@ export function ConfirmDialog({
   onCancel,
 }: ConfirmDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const cancelBtnRef = useRef<HTMLButtonElement>(null);
+  const busyRef = useRef(busy);
+  busyRef.current = busy;
   const titleId = useId();
   const descId = useId();
 
@@ -33,6 +36,7 @@ export function ConfirmDialog({
 
     if (open && !dialog.open) {
       dialog.showModal();
+      cancelBtnRef.current?.focus();
     } else if (!open && dialog.open) {
       dialog.close();
     }
@@ -54,10 +58,10 @@ export function ConfirmDialog({
 
     let pressedOutside = false;
     const onDown = (e: PointerEvent) => {
-      pressedOutside = isOutside(e);
+      pressedOutside = !busyRef.current && isOutside(e);
     };
     const onUp = (e: PointerEvent) => {
-      if (pressedOutside && isOutside(e)) dialog.close();
+      if (!busyRef.current && pressedOutside && isOutside(e)) dialog.close();
     };
 
     dialog.addEventListener("pointerdown", onDown);
@@ -73,7 +77,7 @@ export function ConfirmDialog({
     if (dialog) {
       dialog.returnValue = "";
     }
-    if (open) {
+    if (open && !busyRef.current) {
       onCancel();
     }
   };
@@ -83,8 +87,13 @@ export function ConfirmDialog({
       ref={dialogRef}
       aria-labelledby={titleId}
       aria-describedby={descId}
+      onCancel={(event) => {
+        if (busy) {
+          event.preventDefault();
+        }
+      }}
       onClose={handleClose}
-      {...({ closedby: "any" } as Record<string, string>)}
+      {...({ closedby: busy ? "none" : "any" } as Record<string, string>)}
       className="m-auto w-[min(440px,calc(100vw-32px))] rounded-2xl border border-[var(--pg-border-strong)] bg-[var(--pg-card)] p-6 text-[var(--pg-text)] shadow-xl"
     >
       <div className="space-y-2">
@@ -97,6 +106,7 @@ export function ConfirmDialog({
       </div>
       <div className="mt-6 flex items-center justify-end gap-3">
         <button
+          ref={cancelBtnRef}
           type="button"
           autoFocus
           disabled={busy}
@@ -111,7 +121,7 @@ export function ConfirmDialog({
           onClick={onConfirm}
           className={`min-h-9 rounded-lg px-4 text-sm font-medium transition-colors duration-150 disabled:opacity-50 ${
             destructive
-              ? "bg-[var(--pg-danger)] text-white hover:opacity-90"
+              ? "bg-[var(--pg-danger-fill)] text-white hover:opacity-90"
               : "bg-[var(--pg-accent)] text-[var(--pg-accent-ink)] hover:opacity-90"
           }`}
         >

@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "IBM Plex Sans", "Segoe UI", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --ease-instrument: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -19,13 +19,14 @@
 
   --pg-text: #eef0f5;
   --pg-text-secondary: #a6adbe;
-  --pg-text-muted: #7f879a;
+  --pg-text-muted: #8f98ad;
 
   --pg-accent: #2dd4bf;
   --pg-accent-ink: #07221f;
   --pg-ok: #4cc38a;
   --pg-warn: #eab308;
   --pg-danger: #f87171;
+  --pg-danger-fill: #c81e1e;
   --pg-info: #60a5fa;
 }
 
@@ -47,6 +48,7 @@
     --pg-ok: #15803d;
     --pg-warn: #a16207;
     --pg-danger: #b91c1c;
+    --pg-danger-fill: #b91c1c;
     --pg-info: #1d4ed8;
   }
 }
@@ -62,13 +64,14 @@
 
     --pg-text: light-dark(#111827, #eef0f5);
     --pg-text-secondary: light-dark(#4b5565, #a6adbe);
-    --pg-text-muted: light-dark(#5c6678, #7f879a);
+    --pg-text-muted: light-dark(#5c6678, #8f98ad);
 
     --pg-accent: light-dark(#0f766e, #2dd4bf);
     --pg-accent-ink: light-dark(#ffffff, #07221f);
     --pg-ok: light-dark(#15803d, #4cc38a);
     --pg-warn: light-dark(#a16207, #eab308);
     --pg-danger: light-dark(#b91c1c, #f87171);
+    --pg-danger-fill: light-dark(#b91c1c, #c81e1e);
     --pg-info: light-dark(#1d4ed8, #60a5fa);
   }
 }
