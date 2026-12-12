@@ -110,7 +110,20 @@ class CommonPrimitivesTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.errorCode").value("VALIDATION_FAILED"))
-                .andExpect(jsonPath("$.fieldErrors.email").exists());
+                .andExpect(jsonPath("$.fieldErrors.email").exists())
+                .andExpect(jsonPath("$.instance").value("/test/validate"));
+
+        mockMvc.perform(post("/test/validate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{bad-json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errorCode").value("VALIDATION_FAILED"));
+
+        mockMvc.perform(get("/test/conflict"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errorCode").value("CONFLICT"));
     }
 
     @RestController
@@ -128,6 +141,11 @@ class CommonPrimitivesTest {
         @GetMapping("/test/forbidden")
         void forbidden() {
             throw new AccessDeniedException("Forbidden");
+        }
+
+        @GetMapping("/test/conflict")
+        void conflict() {
+            throw new org.springframework.dao.DataIntegrityViolationException("duplicate key");
         }
 
         @PostMapping("/test/validate")

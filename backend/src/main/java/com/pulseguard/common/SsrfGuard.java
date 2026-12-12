@@ -24,18 +24,28 @@ public class SsrfGuard {
     public record ResolvedTarget(URI uri, List<InetAddress> addresses) {
     }
 
+    private static final int MIN_URL_LENGTH = 10;
+    private static final int MAX_URL_LENGTH = 2048;
+
     private final DnsResolver dnsResolver;
     private final boolean defaultAllowLocalChaosInDev;
+    private final int localChaosPort;
 
     @Autowired
     public SsrfGuard(
-            @Value("${pulseguard.ssrf.allow-local-chaos-in-dev:false}") boolean defaultAllowLocalChaosInDev) {
-        this(InetAddress::getAllByName, defaultAllowLocalChaosInDev);
+            @Value("${pulseguard.ssrf.allow-local-chaos-in-dev:false}") boolean defaultAllowLocalChaosInDev,
+            @Value("${pulseguard.ssrf.local-chaos-port:${server.port:8080}}") int localChaosPort) {
+        this(InetAddress::getAllByName, defaultAllowLocalChaosInDev, localChaosPort);
     }
 
     SsrfGuard(DnsResolver dnsResolver, boolean defaultAllowLocalChaosInDev) {
+        this(dnsResolver, defaultAllowLocalChaosInDev, 8080);
+    }
+
+    SsrfGuard(DnsResolver dnsResolver, boolean defaultAllowLocalChaosInDev, int localChaosPort) {
         this.dnsResolver = dnsResolver;
         this.defaultAllowLocalChaosInDev = defaultAllowLocalChaosInDev;
+        this.localChaosPort = localChaosPort;
     }
 
     public URI validateAndResolve(String rawUrl) {
@@ -63,11 +73,7 @@ public class SsrfGuard {
                     "No IP addresses resolved for host: " + host);
         }
 
-        String normalizedPath = uri.normalize().getPath();
-        boolean localChaosAllowed = allowLocalChaosInDev
-                && normalizedPath != null
-                && normalizedPath.startsWith("/api/v1/chaos/")
-                && Arrays.stream(resolved).allMatch(InetAddress::isLoopbackAddress);
+        boolean localChaosAllowed = isPermittedLocalChaosTarget(uri, host, resolved, allowLocalChaosInDev);
 
         if (!localChaosAllowed) {
             for (InetAddress address : resolved) {
@@ -81,13 +87,42 @@ public class SsrfGuard {
         return new ResolvedTarget(uri, List.of(resolved));
     }
 
+    private boolean isPermittedLocalChaosTarget(
+            URI uri,
+            String host,
+            InetAddress[] resolved,
+            boolean allowLocalChaosInDev) {
+        if (!allowLocalChaosInDev) {
+            return false;
+        }
+        boolean localHostName = "localhost".equalsIgnoreCase(host)
+                || "127.0.0.1".equals(host)
+                || "::1".equals(host);
+        if (!localHostName || !"/api/v1/chaos/target".equals(uri.getRawPath())) {
+            return false;
+        }
+        if (uri.getRawQuery() != null || uri.getRawFragment() != null) {
+            return false;
+        }
+        String scheme = uri.getScheme().toLowerCase(Locale.ROOT);
+        int port = uri.getPort() == -1 ? ("https".equals(scheme) ? 443 : 80) : uri.getPort();
+        return port == localChaosPort
+                && Arrays.stream(resolved).allMatch(InetAddress::isLoopbackAddress);
+    }
+
     private static URI parseAndValidateUri(String rawUrl) {
         if (rawUrl == null || rawUrl.isBlank()) {
             throw new PulseGuardException(PulseGuardException.ErrorCode.SSRF_BLOCKED, "Target URL is required");
         }
+        String trimmed = rawUrl.trim();
+        if (trimmed.length() < MIN_URL_LENGTH || trimmed.length() > MAX_URL_LENGTH) {
+            throw new PulseGuardException(
+                    PulseGuardException.ErrorCode.SSRF_BLOCKED,
+                    "Target URL length must be between 10 and 2048 characters");
+        }
         URI uri;
         try {
-            uri = URI.create(rawUrl.trim());
+            uri = URI.create(trimmed);
         } catch (IllegalArgumentException ex) {
             throw new PulseGuardException(PulseGuardException.ErrorCode.SSRF_BLOCKED, "Malformed target URL");
         }
@@ -154,27 +189,40 @@ public class SsrfGuard {
     private static boolean isBlockedIpv6(byte[] b) {
         int b0 = b[0] & 0xFF;
         int b1 = b[1] & 0xFF;
-        if ((b0 & 0xFE) == 0xFC) {
-            return true; // fc00::/7 ULA
+        if ((b0 & 0xFE) == 0xFC || (b0 == 0xFE && (b1 & 0xC0) == 0x80) || b0 == 0xFF) {
+            return true; // fc00::/7 ULA, fe80::/10 link-local, ff00::/8 multicast
         }
-        if (b0 == 0xFE && (b1 & 0xC0) == 0x80) {
-            return true; // fe80::/10 Link-local
+        if (b0 == 0x01 && b1 == 0x00 && hasZeroPrefix(b, 2, 8)) {
+            return true; // 100::/64 discard-only
         }
-        if (b0 == 0xFF) {
-            return true; // ff00::/8 Multicast
+        if (b0 == 0x20 && b1 == 0x01 && b[2] == 0x00 && b[3] == 0x00) {
+            return true; // 2001::/32 Teredo
         }
-        boolean prefixZeros = true;
-        for (int i = 0; i < 10; i++) {
-            if (b[i] != 0) {
-                prefixZeros = false;
-                break;
+        if (b0 == 0x20 && b1 == 0x02) {
+            return isBlockedIpv4(new byte[]{b[2], b[3], b[4], b[5]}); // 2002::/16 6to4
+        }
+        if (b0 == 0x00 && b1 == 0x64 && (b[2] & 0xFF) == 0xFF && (b[3] & 0xFF) == 0x9B) {
+            if ((b[4] == 0x00 && b[5] == 0x01) || hasZeroPrefix(b, 4, 12)) {
+                return b[5] == 0x01 || isBlockedIpv4(new byte[]{b[12], b[13], b[14], b[15]});
             }
         }
-        if (prefixZeros && ((b[10] == (byte) 0xFF && b[11] == (byte) 0xFF)
+        if (hasZeroPrefix(b, 0, 8) && (b[8] & 0xFF) == 0xFF && (b[9] & 0xFF) == 0xFF
+                && b[10] == 0x00 && b[11] == 0x00) {
+            return isBlockedIpv4(new byte[]{b[12], b[13], b[14], b[15]}); // ::ffff:0:0:0/96
+        }
+        if (hasZeroPrefix(b, 0, 10) && ((b[10] == (byte) 0xFF && b[11] == (byte) 0xFF)
                 || (b[10] == 0 && b[11] == 0))) {
-            byte[] ipv4 = new byte[]{b[12], b[13], b[14], b[15]};
-            return isBlockedIpv4(ipv4);
+            return isBlockedIpv4(new byte[]{b[12], b[13], b[14], b[15]});
         }
         return false;
+    }
+
+    private static boolean hasZeroPrefix(byte[] b, int startInclusive, int endExclusive) {
+        for (int i = startInclusive; i < endExclusive; i++) {
+            if (b[i] != 0) {
+                return false;
+            }
+        }
+        return true;
     }
 }

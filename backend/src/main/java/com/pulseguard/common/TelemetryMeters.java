@@ -32,10 +32,19 @@ public class TelemetryMeters {
     }
 
     public void assertAllowedTags(Map<String, String> tags) {
-        for (String key : tags.keySet()) {
+        if (tags == null) {
+            throw new IllegalArgumentException("Metric tags map must not be null");
+        }
+        for (Map.Entry<String, String> entry : tags.entrySet()) {
+            String key = entry.getKey();
+            String value = entry.getValue();
             if (!ALLOWED_TAG_KEYS.contains(key)) {
                 throw new IllegalArgumentException(
                         "High-cardinality or unapproved metric tag key forbidden: " + key);
+            }
+            if (value == null || value.isBlank() || value.length() > 64) {
+                throw new IllegalArgumentException(
+                        "Invalid metric tag value for key: " + key);
             }
         }
     }

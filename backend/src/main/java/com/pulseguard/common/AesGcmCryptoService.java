@@ -57,6 +57,7 @@ public class AesGcmCryptoService {
                     PulseGuardException.ErrorCode.VALIDATION_FAILED,
                     "At most " + MAX_HEADERS + " custom headers are allowed");
         }
+        validateHeaders(headers);
         SecretKey key = requireKey();
         try {
             byte[] plaintext = jsonMapper.writeValueAsBytes(headers);
@@ -94,6 +95,25 @@ public class AesGcmCryptoService {
             return jsonMapper.readValue(plaintext, MAP_TYPE);
         } catch (GeneralSecurityException ex) {
             throw new IllegalStateException("Failed to decrypt or authenticate monitor headers", ex);
+        }
+    }
+
+    private static void validateHeaders(Map<String, String> headers) {
+        for (Map.Entry<String, String> entry : headers.entrySet()) {
+            String name = entry.getKey();
+            String value = entry.getValue();
+            if (name == null || name.isBlank() || name.length() > 128
+                    || name.indexOf('\r') >= 0 || name.indexOf('\n') >= 0 || name.indexOf(':') >= 0) {
+                throw new PulseGuardException(
+                        PulseGuardException.ErrorCode.VALIDATION_FAILED,
+                        "Invalid custom header name");
+            }
+            if (value == null || value.length() > 4096
+                    || value.indexOf('\r') >= 0 || value.indexOf('\n') >= 0) {
+                throw new PulseGuardException(
+                        PulseGuardException.ErrorCode.VALIDATION_FAILED,
+                        "Invalid custom header value for " + name.trim());
+            }
         }
     }
 
