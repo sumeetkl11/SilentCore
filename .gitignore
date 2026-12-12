@@ -9,6 +9,7 @@ certs/
 
 # Agent / IDE local state
 .agents/
+.worktrees/
 .idea/
 *.iml
 .vscode/
