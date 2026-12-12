@@ -1,5 +1,13 @@
 package com.pulseguard.incident;
 
+import com.pulseguard.ai.AiDtos.SimilarIncidentDto;
+import com.pulseguard.ai.IncidentMemoryService;
+import com.pulseguard.alert.AlertChannelEntity;
+import com.pulseguard.alert.AlertChannelEntity.ChannelType;
+import com.pulseguard.alert.AlertChannelRepository;
+import com.pulseguard.alert.AlertDeliveryEntity;
+import com.pulseguard.alert.AlertDeliveryEntity.DeliveryStatus;
+import com.pulseguard.alert.AlertDeliveryRepository;
 import com.pulseguard.common.SecurityActor;
 import com.pulseguard.incident.IncidentEntity.IncidentKind;
 import com.pulseguard.incident.IncidentEntity.IncidentSeverity;
@@ -8,6 +16,10 @@ import com.pulseguard.monitor.MonitorEntity;
 import com.pulseguard.monitor.MonitorRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,14 +44,27 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/v1/incidents")
 public class IncidentController {
 
+    private static final Logger log = LoggerFactory.getLogger(IncidentController.class);
     private static final String UNKNOWN_MONITOR = "Unknown Monitor";
 
     private final IncidentService incidentService;
     private final MonitorRepository monitorRepository;
+    private final ObjectProvider<IncidentMemoryService> memoryServiceProvider;
+    private final ObjectProvider<AlertDeliveryRepository> deliveryRepositoryProvider;
+    private final ObjectProvider<AlertChannelRepository> channelRepositoryProvider;
 
-    public IncidentController(IncidentService incidentService, MonitorRepository monitorRepository) {
+    @Autowired
+    public IncidentController(
+            IncidentService incidentService,
+            MonitorRepository monitorRepository,
+            ObjectProvider<IncidentMemoryService> memoryServiceProvider,
+            ObjectProvider<AlertDeliveryRepository> deliveryRepositoryProvider,
+            ObjectProvider<AlertChannelRepository> channelRepositoryProvider) {
         this.incidentService = incidentService;
         this.monitorRepository = monitorRepository;
+        this.memoryServiceProvider = memoryServiceProvider;
+        this.deliveryRepositoryProvider = deliveryRepositoryProvider;
+        this.channelRepositoryProvider = channelRepositoryProvider;
     }
 
     @GetMapping
@@ -63,7 +88,7 @@ public class IncidentController {
     public IncidentDetailDto get(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         UUID userId = SecurityActor.currentUserId(jwt);
         IncidentEntity incident = incidentService.getOwnedIncident(userId, id);
-        return IncidentDetailDto.from(incident, resolveMonitorName(userId, incident.getMonitorId()));
+        return buildDetailDto(userId, incident);
     }
 
     @PostMapping("/{id}/resolve")
@@ -74,7 +99,64 @@ public class IncidentController {
         UUID userId = SecurityActor.currentUserId(jwt);
         String note = request == null ? null : request.resolutionNote();
         IncidentEntity resolved = incidentService.resolveOwnedIncident(userId, id, note);
-        return IncidentDetailDto.from(resolved, resolveMonitorName(userId, resolved.getMonitorId()));
+        memoryServiceProvider.ifAvailable(svc -> {
+            try {
+                svc.embedResolvedIncident(resolved);
+            } catch (RuntimeException ex) {
+                log.warn("Fail-open incident memory embedding skipped for {}", resolved.getId(), ex);
+            }
+        });
+        return buildDetailDto(userId, resolved);
+    }
+
+    private IncidentDetailDto buildDetailDto(UUID userId, IncidentEntity incident) {
+        String monitorName = resolveMonitorName(userId, incident.getMonitorId());
+        List<SimilarIncidentDto> similar = loadSimilarIncidents(userId, incident);
+        List<IncidentDeliveryDto> deliveries = loadDeliveries(userId, incident.getId());
+        return IncidentDetailDto.from(incident, monitorName, similar, deliveries);
+    }
+
+    private List<SimilarIncidentDto> loadSimilarIncidents(UUID userId, IncidentEntity incident) {
+        IncidentMemoryService memoryService = memoryServiceProvider.getIfAvailable();
+        if (memoryService == null) {
+            return List.of();
+        }
+        try {
+            return memoryService.findSimilarIncidents(userId, incident);
+        } catch (RuntimeException ex) {
+            log.warn("Fail-open similar incident lookup skipped for {}", incident.getId(), ex);
+            return List.of();
+        }
+    }
+
+    private List<IncidentDeliveryDto> loadDeliveries(UUID userId, UUID incidentId) {
+        AlertDeliveryRepository deliveryRepo = deliveryRepositoryProvider.getIfAvailable();
+        AlertChannelRepository channelRepo = channelRepositoryProvider.getIfAvailable();
+        if (deliveryRepo == null || channelRepo == null) {
+            return List.of();
+        }
+        List<AlertDeliveryEntity> rows = deliveryRepo.findByIncidentIdOrderByAttemptedAtDesc(incidentId);
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, AlertChannelEntity> channels = channelRepo.findByUserIdOrderByCreatedAtDesc(userId).stream()
+                .collect(Collectors.toMap(AlertChannelEntity::getId, ch -> ch, (a, b) -> a));
+        return rows.stream().map(d -> {
+            AlertChannelEntity ch = channels.get(d.getAlertChannelId());
+            ChannelType type = ch != null ? ch.getChannelType() : ChannelType.WEBHOOK;
+            String preview = ch != null ? maskDestination(type, ch.getDestination()) : "removed-channel";
+            return new IncidentDeliveryDto(d.getId(), type, preview, d.getDeliveryStatus(), d.getDetail(), d.getAttemptedAt());
+        }).toList();
+    }
+
+    private static String maskDestination(ChannelType type, String dest) {
+        if (dest == null || dest.isBlank()) return "***";
+        if (type == ChannelType.RESEND_EMAIL) {
+            int at = dest.indexOf('@');
+            return at > 1 ? dest.charAt(0) + "***" + dest.substring(at) : "***";
+        }
+        int slash = dest.indexOf('/', 8);
+        return slash > 0 ? dest.substring(0, slash) + "/..." : dest;
     }
 
     private String resolveMonitorName(UUID userId, UUID monitorId) {
@@ -84,6 +166,16 @@ public class IncidentController {
     }
 
     public record ResolveIncidentRequest(@Size(max = 2000) String resolutionNote) {
+    }
+
+    public record IncidentDeliveryDto(
+            UUID id,
+            ChannelType channelType,
+            String destinationPreview,
+            DeliveryStatus deliveryStatus,
+            String detail,
+            Instant attemptedAt
+    ) {
     }
 
     public record IncidentSummaryDto(
@@ -118,16 +210,21 @@ public class IncidentController {
             String resolutionNote,
             Instant openedAt,
             Instant resolvedAt,
-            List<Object> similarIncidents,
-            List<Object> deliveries
+            List<SimilarIncidentDto> similarIncidents,
+            List<IncidentDeliveryDto> deliveries
     ) {
-        public static IncidentDetailDto from(IncidentEntity e, String monitorName) {
+        public static IncidentDetailDto from(
+                IncidentEntity e,
+                String monitorName,
+                List<SimilarIncidentDto> similarIncidents,
+                List<IncidentDeliveryDto> deliveries) {
             return new IncidentDetailDto(
                     e.getId(), e.getMonitorId(), monitorName, e.getKind(),
                     e.getSeverity(), e.getStatus(), e.getSummary(),
                     e.getStructuralDiff(), e.getCandidateSchemaAst(), e.getAiExplanation(),
                     e.getResolutionNote(), e.getOpenedAt(), e.getResolvedAt(),
-                    List.of(), List.of());
+                    similarIncidents == null ? List.of() : similarIncidents,
+                    deliveries == null ? List.of() : deliveries);
         }
     }
 }

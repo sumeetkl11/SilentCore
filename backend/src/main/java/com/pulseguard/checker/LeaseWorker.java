@@ -3,6 +3,7 @@ package com.pulseguard.checker;
 import com.pulseguard.checker.CheckEvents.CheckExecutionDto;
 import com.pulseguard.checker.CheckEvents.CheckResultEvent;
 import com.pulseguard.checker.CheckResultEntity.CheckOutcome;
+import com.pulseguard.checker.CheckResultEntity.DriftSeverity;
 import com.pulseguard.checker.SafeHttpProber.ProbeOutcome;
 import com.pulseguard.checker.SafeHttpProber.ProbeRequest;
 import com.pulseguard.common.AesGcmCryptoService;
@@ -47,6 +48,11 @@ public class LeaseWorker {
         boolean isSchedulerEnabled(UUID userId);
     }
 
+    @FunctionalInterface
+    public interface DriftCheckProbe {
+        DriftSeverity evaluateEvent(CheckResultEvent event);
+    }
+
     private record LeasedTask(
             UUID id, UUID userId, String targetUrl, HttpMethod httpMethod, String requestBody,
             byte[] encryptedHeaders, int timeoutMs, int degradedLatencyMs, boolean driftDetectionEnabled) {
@@ -66,6 +72,7 @@ public class LeaseWorker {
     private final StateMachineConsumer stateMachineConsumer;
     private final ObjectProvider<KafkaTemplate<String, String>> kafkaTemplateProvider;
     private final ObjectProvider<SchedulerPauseProbe> schedulerPauseProbeProvider;
+    private final ObjectProvider<DriftCheckProbe> driftCheckProbeProvider;
     private final JsonMapper jsonMapper;
     private final Clock clock = Clock.systemUTC();
 
@@ -80,6 +87,24 @@ public class LeaseWorker {
             ObjectProvider<KafkaTemplate<String, String>> kafkaTemplateProvider,
             ObjectProvider<SchedulerPauseProbe> schedulerPauseProbeProvider,
             JsonMapper jsonMapper) {
+        this(monitorRepository, transactionTemplate, safeHttpProber, cryptoService, schemaInferer,
+                telemetryMeters, stateMachineConsumer, kafkaTemplateProvider, schedulerPauseProbeProvider,
+                null, jsonMapper);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public LeaseWorker(
+            MonitorRepository monitorRepository,
+            TransactionTemplate transactionTemplate,
+            SafeHttpProber safeHttpProber,
+            AesGcmCryptoService cryptoService,
+            SchemaInferer schemaInferer,
+            TelemetryMeters telemetryMeters,
+            StateMachineConsumer stateMachineConsumer,
+            ObjectProvider<KafkaTemplate<String, String>> kafkaTemplateProvider,
+            ObjectProvider<SchedulerPauseProbe> schedulerPauseProbeProvider,
+            ObjectProvider<DriftCheckProbe> driftCheckProbeProvider,
+            JsonMapper jsonMapper) {
         this.monitorRepository = monitorRepository;
         this.transactionTemplate = transactionTemplate;
         this.safeHttpProber = safeHttpProber;
@@ -89,6 +114,7 @@ public class LeaseWorker {
         this.stateMachineConsumer = stateMachineConsumer;
         this.kafkaTemplateProvider = kafkaTemplateProvider;
         this.schedulerPauseProbeProvider = schedulerPauseProbeProvider;
+        this.driftCheckProbeProvider = driftCheckProbeProvider;
         this.jsonMapper = jsonMapper;
     }
 
@@ -115,8 +141,10 @@ public class LeaseWorker {
                 .orElseThrow(() -> new PulseGuardException(ErrorCode.NOT_FOUND, "Monitor not found"));
         CheckResultEvent event = probeAndRecord(LeasedTask.from(monitor));
         CheckExecutionDto execution = stateMachineConsumer.processCheckEvent(event);
+        DriftCheckProbe driftProbe = driftCheckProbeProvider == null ? null : driftCheckProbeProvider.getIfAvailable();
+        DriftSeverity driftSeverity = driftProbe != null ? driftProbe.evaluateEvent(event) : execution.driftSeverity();
         publishCheckResultFailOpen(event);
-        return execution;
+        return new CheckExecutionDto(execution.checkResult(), execution.healthState(), driftSeverity);
     }
 
     private List<LeasedTask> leaseBatch() {

@@ -4,6 +4,7 @@ import com.pulseguard.checker.CheckEvents;
 import com.pulseguard.checker.CheckEvents.CheckResultEvent;
 import com.pulseguard.checker.CheckEvents.DriftEvent;
 import com.pulseguard.checker.CheckResultEntity.DriftSeverity;
+import com.pulseguard.checker.LeaseWorker;
 import com.pulseguard.common.TelemetryMeters;
 import com.pulseguard.drift.SchemaDriftClassifier.DriftClassification;
 import com.pulseguard.drift.SchemaDriftClassifier.StructuralDiffItem;
@@ -37,7 +38,7 @@ import java.util.UUID;
  * Learns N=5 JSON schema baselines and classifies active-baseline schema drift from 2xx probe events.
  */
 @Service
-public class DriftConsumer {
+public class DriftConsumer implements LeaseWorker.DriftCheckProbe {
 
     private static final Logger log = LoggerFactory.getLogger(DriftConsumer.class);
     private static final String CACHE_PREFIX = "pulseguard:dash:";
@@ -87,6 +88,7 @@ public class DriftConsumer {
         evaluateEvent(jsonMapper.readValue(payload, CheckResultEvent.class));
     }
 
+    @Override
     @Transactional
     public DriftSeverity evaluateEvent(CheckResultEvent event) {
         if (event == null || event.monitorId() == null || !is2xx(event.statusCode())) {
