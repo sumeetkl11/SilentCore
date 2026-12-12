@@ -1,0 +1,29 @@
+# Secrets & Certificates (NEVER COMMIT)
+.env
+.env.*
+!.env.example
+certs/
+*.pem
+*.p12
+*.jks
+
+# Agent / IDE local state
+.agents/
+.idea/
+*.iml
+.vscode/
+
+# Java / Maven
+backend/target/
+target/
+
+# Frontend / Node
+frontend/node_modules/
+frontend/dist/
+node_modules/
+dist/
+
+# OS / Logs
+.DS_Store
+Thumbs.db
+*.log
