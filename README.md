@@ -61,12 +61,46 @@ PulseGuard is engineered using **GitHub Spec Kit** with every library version an
 
 ---
 
+## Running Locally (`D:` Storage Safe)
+
+### Backend (`backend/` — Java 21 + Spring Boot 4.2.0)
+
+```powershell
+cd D:\codes\PulseGuard\backend
+$env:MAVEN_USER_HOME = "D:\software\Installed\.m2"
+.\mvnw.cmd -B test
+```
+
+- Run unit and H2 integration tests with zero Docker and zero cloud keys required via `application-test.yaml`.
+- Export provisioned environment variables from `.env` (git-ignored) before running `.\mvnw.cmd spring-boot:run` against Neon Postgres (`pgvector`), Upstash Redis, Aiven Kafka, Resend, and optional Gemini.
+
+### Frontend (`frontend/` — React 19.3 + Vite 8.4 + Tailwind 4.3)
+
+```powershell
+cd D:\codes\PulseGuard\frontend
+npm run typecheck
+npm run build
+npm run dev
+```
+
+- Dev server listens on `http://localhost:5173` and proxies `/api` requests to `http://localhost:8080`.
+- Optional Docker volumes in [compose.yaml](compose.yaml) target `D:\DockerData` to keep `C:` free.
+
+## Chaos Simulator Demo Flow
+
+1. Register/sign in at `/register` and open **Chaos Simulator** (`/chaos`) to copy `/api/v1/chaos/target`.
+2. Create a monitor pointing to `/api/v1/chaos/target` and run `5` **Check Now** probes under `HEALTHY_JSON` to lock baseline `v1`.
+3. Switch Chaos mode to `SCHEMA_BREAK_MISSING_FIELD` or `SCHEMA_BREAK_TYPE_FLIP` and trigger **Check Now**.
+4. Open the resulting `SCHEMA_DRIFT` incident (`/incidents/:id`) to inspect the value-free diff, run Gemini Drift Explainer (when `GOOGLE_API_KEY` is set), and click **Accept New Baseline** to promote `v2`.
+
+---
+
 ## Project Status
 
 - [x] Stage 1: Research, Verification & Architecture Lock (`docs/01-research-verification.md`)
 - [x] Stage 2: Full Spec Kit Blueprint, Contracts & Swarm Task Graph
 - [x] Stage 3: Cloud Free-Tier Infrastructure Provisioned (Neon, Upstash, Aiven Kafka, Resend, Gemini)
-- [ ] Stage 4: Implementation (`T001`–`T029`)
+- [x] Stage 4: Parallel Swarm Implementation (`T001`–`T029` complete & verified)
 
 ---
 
