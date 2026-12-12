@@ -58,7 +58,7 @@ export function StatusBadge({ state, className = "" }: StatusBadgeProps) {
     <span
       className={`pg-badge inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium ${toneClass} ${className}`.trim()}
     >
-      <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+      <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
       <span>{label}</span>
     </span>
   );

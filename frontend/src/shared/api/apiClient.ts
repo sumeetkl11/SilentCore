@@ -22,6 +22,19 @@ export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
   skipAuth?: boolean;
 }
 
+const AUTH_SKIP_REFRESH_PATHS = new Set([
+  "/api/v1/auth/login",
+  "/api/v1/auth/register",
+  "/api/v1/auth/refresh",
+  "/api/v1/auth/logout",
+]);
+
+function shouldAttemptRefresh(path: string, skipAuth?: boolean): boolean {
+  if (skipAuth) return false;
+  const cleanPath = path.split("?")[0] ?? path;
+  return !AUTH_SKIP_REFRESH_PATHS.has(cleanPath);
+}
+
 let inflightRefresh: Promise<string | null> | null = null;
 
 async function performRefresh(): Promise<string | null> {
@@ -38,14 +51,15 @@ async function performRefresh(): Promise<string | null> {
       body: JSON.stringify({ refreshToken }),
     });
     if (!response.ok) {
-      clearSession();
+      if (response.status === 400 || response.status === 401 || response.status === 403) {
+        clearSession();
+      }
       return null;
     }
     const data = (await response.json()) as RefreshResponseDto;
     updateTokens(data);
     return data.accessToken;
   } catch {
-    clearSession();
     return null;
   }
 }
@@ -100,8 +114,12 @@ export async function apiRequest<T>(
   const initialToken = options.skipAuth ? null : useAuthStore.getState().accessToken;
   let response = await sendFetch(path, options, initialToken);
 
-  if (response.status === 401 && !options.skipAuth && !path.startsWith("/api/v1/auth/")) {
-    const newToken = await refreshAccessTokenOnce();
+  if (response.status === 401 && shouldAttemptRefresh(path, options.skipAuth)) {
+    const currentToken = useAuthStore.getState().accessToken;
+    const newToken =
+      currentToken && currentToken !== initialToken
+        ? currentToken
+        : await refreshAccessTokenOnce();
     if (newToken) {
       response = await sendFetch(path, options, newToken);
     }
@@ -111,7 +129,7 @@ export async function apiRequest<T>(
     throw await parseError(response);
   }
 
-  if (response.status === 204) {
+  if (response.status === 204 || response.headers.get("content-length") === "0") {
     return undefined as T;
   }
 
