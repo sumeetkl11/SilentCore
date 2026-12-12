@@ -2,10 +2,14 @@ package com.pulseguard.monitor;
 
 import com.pulseguard.auth.UserEntity;
 import com.pulseguard.auth.UserRepository;
+import com.pulseguard.checker.CheckEvents.CheckRollupDto;
+import com.pulseguard.checker.CheckRollupRepository;
 import com.pulseguard.common.AesGcmCryptoService;
 import com.pulseguard.common.PulseGuardException;
 import com.pulseguard.common.PulseGuardException.ErrorCode;
 import com.pulseguard.common.SsrfGuard;
+import com.pulseguard.drift.BaselineController.SchemaBaselineDto;
+import com.pulseguard.drift.SchemaBaselineRepository;
 import com.pulseguard.monitor.MonitorDtos.CreateMonitorRequest;
 import com.pulseguard.monitor.MonitorDtos.MonitorDetailDto;
 import com.pulseguard.monitor.MonitorDtos.MonitorSummaryDto;
@@ -34,6 +38,7 @@ public class MonitorService {
     private static final String CACHE_PREFIX = "pulseguard:dash:";
     private static final Duration CACHE_TTL = Duration.ofSeconds(15);
     private static final int KEEP_ALIVE_SECONDS = 600;
+    private static final Duration DETAIL_ROLLUP_WINDOW = Duration.ofHours(48);
     private static final TypeReference<List<MonitorSummaryDto>> SUMMARY_LIST_TYPE = new TypeReference<>() {};
 
     private final MonitorRepository monitorRepository;
@@ -42,6 +47,8 @@ public class MonitorService {
     private final AesGcmCryptoService cryptoService;
     private final StringRedisTemplate redisTemplate;
     private final JsonMapper jsonMapper;
+    private final SchemaBaselineRepository baselineRepository;
+    private final CheckRollupRepository rollupRepository;
 
     public MonitorService(
             MonitorRepository monitorRepository,
@@ -49,13 +56,17 @@ public class MonitorService {
             SsrfGuard ssrfGuard,
             AesGcmCryptoService cryptoService,
             StringRedisTemplate redisTemplate,
-            JsonMapper jsonMapper) {
+            JsonMapper jsonMapper,
+            SchemaBaselineRepository baselineRepository,
+            CheckRollupRepository rollupRepository) {
         this.monitorRepository = monitorRepository;
         this.userRepository = userRepository;
         this.ssrfGuard = ssrfGuard;
         this.cryptoService = cryptoService;
         this.redisTemplate = redisTemplate;
         this.jsonMapper = jsonMapper;
+        this.baselineRepository = baselineRepository;
+        this.rollupRepository = rollupRepository;
     }
 
     @Transactional(readOnly = true)
@@ -75,7 +86,14 @@ public class MonitorService {
 
     @Transactional(readOnly = true)
     public MonitorDetailDto get(UUID userId, UUID monitorId) {
-        return MonitorDetailDto.from(findOwned(userId, monitorId));
+        MonitorEntity m = findOwned(userId, monitorId);
+        SchemaBaselineDto baseline = baselineRepository.findByMonitorIdAndActiveTrue(monitorId)
+                .map(SchemaBaselineDto::from).orElse(null);
+        List<CheckRollupDto> rollups = rollupRepository
+                .findByMonitorIdAndBucketHourGreaterThanEqualOrderByBucketHourAsc(
+                        monitorId, Instant.now().minus(DETAIL_ROLLUP_WINDOW))
+                .stream().map(CheckRollupDto::from).toList();
+        return MonitorDetailDto.from(m, baseline, rollups);
     }
 
     @Transactional

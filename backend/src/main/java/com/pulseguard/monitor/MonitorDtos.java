@@ -65,13 +65,17 @@ public final class MonitorDtos {
             List<Object> recentRollups
     ) {
         public static MonitorDetailDto from(MonitorEntity e) {
+            return from(e, null, List.of());
+        }
+
+        public static MonitorDetailDto from(MonitorEntity e, Object activeBaseline, List<?> recentRollups) {
             return new MonitorDetailDto(
                     e.getId(), e.getName(), e.getTargetUrl(), e.getHttpMethod(),
                     e.getPresetMode(), e.getIntervalSeconds(), e.getHealthState(),
                     e.getConsecutiveFailures(), e.getSslDaysRemaining(), e.isPaused(),
                     e.isDriftDetectionEnabled(), "NONE", null, e.getNextCheckAt(),
                     e.getRequestBody(), e.getHeaderNamesPreview(),
-                    e.getDegradedLatencyMs(), e.getTimeoutMs(), null, List.of());
+                    e.getDegradedLatencyMs(), e.getTimeoutMs(), activeBaseline, List.copyOf(recentRollups));
         }
     }
 

@@ -13,6 +13,8 @@ public interface MonitorRepository extends JpaRepository<MonitorEntity, UUID> {
 
     long countByUserId(UUID userId);
 
+    long countByUserIdAndPausedFalse(UUID userId);
+
     List<MonitorEntity> findAllByUserIdOrderByCreatedAtDesc(UUID userId);
 
     Optional<MonitorEntity> findByIdAndUserId(UUID id, UUID userId);
