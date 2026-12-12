@@ -10,6 +10,7 @@ certs/
 # Agent / IDE local state
 .agents/
 .worktrees/
+docs/03-claude-handoff.md
 .idea/
 *.iml
 .vscode/
