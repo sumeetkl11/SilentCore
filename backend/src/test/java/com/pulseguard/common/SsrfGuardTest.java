@@ -93,5 +93,10 @@ class SsrfGuardTest {
 
         assertThatThrownBy(() -> guard.validateAndResolve("http://127.0.0.1:6379", true))
                 .isInstanceOf(PulseGuardException.class);
+
+        assertThatThrownBy(() -> guard.validateAndResolve("http://localhost:8080/api/v1/chaos/../monitors", true))
+                .isInstanceOf(PulseGuardException.class)
+                .extracting(ex -> ((PulseGuardException) ex).getErrorCode())
+                .isEqualTo(PulseGuardException.ErrorCode.SSRF_BLOCKED);
     }
 }

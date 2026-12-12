@@ -73,7 +73,9 @@ export function ConfirmDialog({
     if (dialog) {
       dialog.returnValue = "";
     }
-    onCancel();
+    if (open) {
+      onCancel();
+    }
   };
 
   return (

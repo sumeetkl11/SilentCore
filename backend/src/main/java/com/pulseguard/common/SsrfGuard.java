@@ -63,9 +63,10 @@ public class SsrfGuard {
                     "No IP addresses resolved for host: " + host);
         }
 
+        String normalizedPath = uri.normalize().getPath();
         boolean localChaosAllowed = allowLocalChaosInDev
-                && uri.getRawPath() != null
-                && uri.getRawPath().startsWith("/api/v1/chaos/")
+                && normalizedPath != null
+                && normalizedPath.startsWith("/api/v1/chaos/")
                 && Arrays.stream(resolved).allMatch(InetAddress::isLoopbackAddress);
 
         if (!localChaosAllowed) {
