@@ -111,8 +111,6 @@ public class AuthService {
                     "Refresh token reuse detected; all active sessions revoked");
         }
         if (session.isExpired(now)) {
-            session.revoke(now);
-            refreshSessionRepository.save(session);
             throw new PulseGuardException(ErrorCode.INVALID_CREDENTIALS, "Refresh token expired");
         }
 
