@@ -44,9 +44,7 @@ public class SchedulerControlService implements LeaseWorker.SchedulerPauseProbe 
         Optional<SchedulerSettingEntity> setting = schedulerSettingRepository.findById(userId);
         boolean enabled = setting.map(SchedulerSettingEntity::isSchedulerEnabled).orElse(true);
         Instant updatedAt = setting.map(SchedulerSettingEntity::getUpdatedAt).orElseGet(Instant::now);
-        long activeMonitors = monitorRepository.findAllByUserIdOrderByCreatedAtDesc(userId).stream()
-                .filter(m -> !m.isPaused())
-                .count();
+        long activeMonitors = monitorRepository.countByUserIdAndPausedFalse(userId);
         return new SchedulerStatusResponse(enabled, activeMonitors, updatedAt);
     }
 
