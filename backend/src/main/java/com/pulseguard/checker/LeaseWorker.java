@@ -1,0 +1,191 @@
+package com.pulseguard.checker;
+
+import com.pulseguard.checker.CheckEvents.CheckExecutionDto;
+import com.pulseguard.checker.CheckEvents.CheckResultEvent;
+import com.pulseguard.checker.CheckResultEntity.CheckOutcome;
+import com.pulseguard.checker.SafeHttpProber.ProbeOutcome;
+import com.pulseguard.checker.SafeHttpProber.ProbeRequest;
+import com.pulseguard.common.AesGcmCryptoService;
+import com.pulseguard.common.PulseGuardException;
+import com.pulseguard.common.PulseGuardException.ErrorCode;
+import com.pulseguard.common.TelemetryMeters;
+import com.pulseguard.drift.SchemaAstNode;
+import com.pulseguard.drift.SchemaInferer;
+import com.pulseguard.monitor.MonitorEntity;
+import com.pulseguard.monitor.MonitorEntity.HttpMethod;
+import com.pulseguard.monitor.MonitorRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.Executors;
+
+/**
+ * Leases due monitors with SKIP LOCKED, runs HTTP probes on Java 21 virtual threads, and emits check events.
+ */
+@Service
+public class LeaseWorker {
+
+    private static final Logger log = LoggerFactory.getLogger(LeaseWorker.class);
+    private static final int BATCH_SIZE = 20;
+    private static final long LEASE_SECONDS = 30L;
+
+    @FunctionalInterface
+    public interface SchedulerPauseProbe {
+        boolean isSchedulerEnabled(UUID userId);
+    }
+
+    private record LeasedTask(
+            UUID id, UUID userId, String targetUrl, HttpMethod httpMethod, String requestBody,
+            byte[] encryptedHeaders, int timeoutMs, int degradedLatencyMs, boolean driftDetectionEnabled) {
+        static LeasedTask from(MonitorEntity m) {
+            return new LeasedTask(m.getId(), m.getUserId(), m.getTargetUrl(), m.getHttpMethod(),
+                    m.getRequestBody(), m.getEncryptedHeaders(), m.getTimeoutMs(),
+                    m.getDegradedLatencyMs(), m.isDriftDetectionEnabled());
+        }
+    }
+
+    private final MonitorRepository monitorRepository;
+    private final TransactionTemplate transactionTemplate;
+    private final SafeHttpProber safeHttpProber;
+    private final AesGcmCryptoService cryptoService;
+    private final SchemaInferer schemaInferer;
+    private final TelemetryMeters telemetryMeters;
+    private final StateMachineConsumer stateMachineConsumer;
+    private final ObjectProvider<KafkaTemplate<String, String>> kafkaTemplateProvider;
+    private final ObjectProvider<SchedulerPauseProbe> schedulerPauseProbeProvider;
+    private final JsonMapper jsonMapper;
+    private final Clock clock = Clock.systemUTC();
+
+    public LeaseWorker(
+            MonitorRepository monitorRepository,
+            TransactionTemplate transactionTemplate,
+            SafeHttpProber safeHttpProber,
+            AesGcmCryptoService cryptoService,
+            SchemaInferer schemaInferer,
+            TelemetryMeters telemetryMeters,
+            StateMachineConsumer stateMachineConsumer,
+            ObjectProvider<KafkaTemplate<String, String>> kafkaTemplateProvider,
+            ObjectProvider<SchedulerPauseProbe> schedulerPauseProbeProvider,
+            JsonMapper jsonMapper) {
+        this.monitorRepository = monitorRepository;
+        this.transactionTemplate = transactionTemplate;
+        this.safeHttpProber = safeHttpProber;
+        this.cryptoService = cryptoService;
+        this.schemaInferer = schemaInferer;
+        this.telemetryMeters = telemetryMeters;
+        this.stateMachineConsumer = stateMachineConsumer;
+        this.kafkaTemplateProvider = kafkaTemplateProvider;
+        this.schedulerPauseProbeProvider = schedulerPauseProbeProvider;
+        this.jsonMapper = jsonMapper;
+    }
+
+    @Scheduled(fixedDelay = 5000)
+    public void pollDueMonitors() {
+        pollDueMonitorsOnce();
+    }
+
+    public int pollDueMonitorsOnce() {
+        List<LeasedTask> tasks = leaseBatch();
+        if (tasks.isEmpty()) {
+            return 0;
+        }
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (LeasedTask task : tasks) {
+                executor.submit(() -> publishCheckResultFailOpen(probeAndRecord(task)));
+            }
+        }
+        return tasks.size();
+    }
+
+    public CheckExecutionDto checkNow(UUID userId, UUID monitorId) {
+        MonitorEntity monitor = monitorRepository.findByIdAndUserId(monitorId, userId)
+                .orElseThrow(() -> new PulseGuardException(ErrorCode.NOT_FOUND, "Monitor not found"));
+        CheckResultEvent event = probeAndRecord(LeasedTask.from(monitor));
+        CheckExecutionDto execution = stateMachineConsumer.processCheckEvent(event);
+        publishCheckResultFailOpen(event);
+        return execution;
+    }
+
+    private List<LeasedTask> leaseBatch() {
+        Instant now = clock.instant();
+        SchedulerPauseProbe pauseProbe = schedulerPauseProbeProvider.getIfAvailable();
+        List<LeasedTask> leased = new ArrayList<>();
+        double[] maxLag = {0.0};
+
+        transactionTemplate.executeWithoutResult(status -> {
+            List<MonitorEntity> due = monitorRepository.leaseDueMonitors(now, BATCH_SIZE);
+            List<MonitorEntity> activeToSave = new ArrayList<>();
+            for (MonitorEntity m : due) {
+                if (pauseProbe != null && !pauseProbe.isSchedulerEnabled(m.getUserId())) {
+                    continue;
+                }
+                m.setLeaseUntil(now.plusSeconds(LEASE_SECONDS));
+                activeToSave.add(m);
+                leased.add(LeasedTask.from(m));
+                double lag = Math.max(0.0, Duration.between(m.getNextCheckAt(), now).toMillis() / 1000.0);
+                if (lag > maxLag[0]) {
+                    maxLag[0] = lag;
+                }
+            }
+            if (!activeToSave.isEmpty()) {
+                monitorRepository.saveAll(activeToSave);
+            }
+        });
+
+        if (!leased.isEmpty()) {
+            telemetryMeters.recordSchedulerLag(maxLag[0]);
+        }
+        return leased;
+    }
+
+    private CheckResultEvent probeAndRecord(LeasedTask task) {
+        Map<String, String> headers;
+        try {
+            headers = cryptoService.decryptJsonMap(task.encryptedHeaders());
+        } catch (RuntimeException ex) {
+            log.warn("Failed to decrypt headers for monitor {}", task.id(), ex);
+            telemetryMeters.recordCheck(CheckOutcome.NETWORK_ERROR.name(), Duration.ZERO);
+            return new CheckResultEvent(UUID.randomUUID(), task.id(), task.userId(), clock.instant(),
+                    null, 0, null, CheckOutcome.NETWORK_ERROR, "HEADER_DECRYPT_ERROR", null, false);
+        }
+
+        ProbeOutcome outcome = safeHttpProber.probe(new ProbeRequest(
+                task.targetUrl(), task.httpMethod().name(), task.requestBody(),
+                headers, task.timeoutMs(), task.degradedLatencyMs(), task.driftDetectionEnabled()));
+        telemetryMeters.recordCheck(outcome.outcome().name(), Duration.ofMillis(outcome.latencyMs()));
+
+        SchemaAstNode inferredAst = (outcome.parsedJson() != null && task.driftDetectionEnabled())
+                ? schemaInferer.inferSample(outcome.parsedJson())
+                : null;
+
+        return new CheckResultEvent(
+                UUID.randomUUID(), task.id(), task.userId(), outcome.checkedAt(),
+                outcome.statusCode(), outcome.latencyMs(), outcome.sslDaysRemaining(),
+                outcome.outcome(), outcome.errorCode(), inferredAst, outcome.nonJsonBody());
+    }
+
+    private void publishCheckResultFailOpen(CheckResultEvent event) {
+        KafkaTemplate<String, String> kafka = kafkaTemplateProvider.getIfAvailable();
+        if (kafka == null) {
+            return;
+        }
+        try {
+            kafka.send(CheckEvents.TOPIC_CHECK_RESULTS, event.monitorId().toString(), jsonMapper.writeValueAsString(event));
+        } catch (RuntimeException ex) {
+            log.warn("Fail-open Kafka publish failed for monitor {}", event.monitorId(), ex);
+        }
+    }
+}
