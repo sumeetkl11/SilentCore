@@ -16,6 +16,7 @@ const OPERATION_LABELS: Record<AiUsageLogDto["operationType"], string> = {
   DRIFT_EXPLAIN: "Drift explain",
   INCIDENT_EMBED: "Incident embed",
   SIMILARITY_QUERY: "Similarity query",
+  ASSISTANT_CHAT: "AI assistant",
 };
 
 const formatDate = (iso: string) =>
@@ -30,7 +31,7 @@ const formatUsd = (amount: number) => `$${amount.toFixed(6)}`;
 
 const formatRate = (rate: number) => `${(rate * 100).toFixed(1)}%`;
 
-export function AiObservabilityPage() {
+export function AiObservabilityPage({ embedded = false }: { embedded?: boolean }) {
   const [days, setDays] = useState<number>(30);
   const { data, isLoading, isError, error, refetch, isFetching } = useAiUsage(days);
 
@@ -44,9 +45,15 @@ export function AiObservabilityPage() {
     <div className="pg-enter space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-medium tracking-tight text-[var(--pg-text)]">AI usage</h1>
+          {embedded ? (
+            <h2 className="text-base font-medium tracking-tight text-[var(--pg-text)]">
+              Estimated PulseGuard AI Activity
+            </h2>
+          ) : (
+            <h1 className="text-xl font-medium tracking-tight text-[var(--pg-text)]">AI usage</h1>
+          )}
           <p className="mt-1 text-sm text-[var(--pg-text-secondary)]">
-            Track Gemini drift explanations, embedding calls, cache hits, and estimated USD spend.
+            Estimated PulseGuard AI Activity (not live Google Cloud Billing). Tracks token counts, cache hits, and latency.
           </p>
         </div>
 
@@ -94,7 +101,7 @@ export function AiObservabilityPage() {
         <StatCard
           label="Estimated cost"
           value={formatUsd(estimatedCostUsd)}
-          subtext="External Gemini usage"
+          subtext="Estimated (not live GCP billing)"
         />
         <StatCard
           label="Invocations"
@@ -127,7 +134,7 @@ export function AiObservabilityPage() {
       ) : logs.length === 0 ? (
         <EmptyState
           title="No AI invocations recorded"
-          description="Explanations for schema drift incidents and resolution embeddings will appear here once triggered."
+          description="Explanations for schema drift incidents, AI assistant chats, and resolution embeddings will appear here once triggered."
         />
       ) : (
         <div className="pg-surface overflow-x-auto rounded-xl border border-[var(--pg-hairline)] bg-[var(--pg-card)]">
@@ -152,7 +159,7 @@ export function AiObservabilityPage() {
                     {formatDate(log.createdAt)}
                   </td>
                   <td className="px-4 py-3 text-[var(--pg-text)]">
-                    {OPERATION_LABELS[log.operationType]}
+                    {OPERATION_LABELS[log.operationType] ?? log.operationType}
                   </td>
                   <td className="px-4 py-3 font-mono text-xs text-[var(--pg-text-secondary)]">
                     {log.modelName}
