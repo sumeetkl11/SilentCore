@@ -33,6 +33,15 @@ public class RefreshSessionEntity {
     @Column(name = "revoked_at")
     private Instant revokedAt;
 
+    @Column(name = "user_agent", length = 255)
+    private String userAgent;
+
+    @Column(name = "ip_summary", length = 64)
+    private String ipSummary;
+
+    @Column(name = "last_used_at")
+    private Instant lastUsedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -40,10 +49,23 @@ public class RefreshSessionEntity {
     }
 
     public RefreshSessionEntity(UUID userId, String tokenHash, Instant expiresAt, Instant createdAt) {
+        this(userId, tokenHash, expiresAt, createdAt, null, null);
+    }
+
+    public RefreshSessionEntity(
+            UUID userId,
+            String tokenHash,
+            Instant expiresAt,
+            Instant createdAt,
+            String userAgent,
+            String ipSummary) {
         this.userId = userId;
         this.tokenHash = tokenHash;
         this.expiresAt = expiresAt;
         this.createdAt = createdAt;
+        this.lastUsedAt = createdAt;
+        this.userAgent = userAgent;
+        this.ipSummary = ipSummary;
     }
 
     public UUID getId() {
@@ -66,12 +88,25 @@ public class RefreshSessionEntity {
         return revokedAt;
     }
 
+    public String getUserAgent() {
+        return userAgent;
+    }
+
+    public String getIpSummary() {
+        return ipSummary;
+    }
+
+    public Instant getLastUsedAt() {
+        return lastUsedAt;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }
 
     public void revoke(Instant when) {
         this.revokedAt = when;
+        this.lastUsedAt = when;
     }
 
     public boolean isRevoked() {
