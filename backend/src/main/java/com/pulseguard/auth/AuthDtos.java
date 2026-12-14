@@ -31,6 +31,7 @@ public final class AuthDtos {
             String displayName,
             int monitorQuota,
             boolean emailVerified,
+            boolean hasPassword,
             String oauthProvider,
             Instant createdAt
     ) {
@@ -41,6 +42,7 @@ public final class AuthDtos {
                     entity.getDisplayName(),
                     entity.getMonitorQuota(),
                     entity.getEmailVerifiedAt() != null,
+                    entity.getPasswordHash() != null,
                     entity.getOauthProvider(),
                     entity.getCreatedAt()
             );
@@ -72,7 +74,8 @@ public final class AuthDtos {
     }
 
     public record DeleteAccountRequest(
-            @NotBlank @Size(min = 1, max = 72) String currentPassword
+            @Size(max = 72) String currentPassword,
+            @Size(max = 254) String confirmEmail
     ) {
     }
 
