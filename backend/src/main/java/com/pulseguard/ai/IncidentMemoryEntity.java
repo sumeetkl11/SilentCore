@@ -36,6 +36,9 @@ public class IncidentMemoryEntity {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
+    @Column(name = "workspace_id")
+    private UUID workspaceId;
+
     @Column(name = "memory_text", nullable = false, length = 3000)
     private String memoryText;
 
@@ -71,6 +74,8 @@ public class IncidentMemoryEntity {
     public UUID getId() { return id; }
     public UUID getIncidentId() { return incidentId; }
     public UUID getUserId() { return userId; }
+    public UUID getWorkspaceId() { return workspaceId; }
+    public void setWorkspaceId(UUID workspaceId) { this.workspaceId = workspaceId; }
     public String getMemoryText() { return memoryText; }
     public float[] getEmbedding() { return embedding == null ? null : embedding.clone(); }
     public Instant getCreatedAt() { return createdAt; }
