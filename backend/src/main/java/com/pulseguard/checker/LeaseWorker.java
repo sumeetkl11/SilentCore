@@ -47,7 +47,7 @@ public class LeaseWorker {
 
     @FunctionalInterface
     public interface SchedulerPauseProbe {
-        boolean isSchedulerEnabled(UUID userId);
+        boolean isSchedulerEnabled(UUID workspaceId, UUID userId);
     }
 
     @FunctionalInterface
@@ -169,7 +169,7 @@ public class LeaseWorker {
             List<MonitorEntity> due = monitorRepository.leaseDueMonitors(now, BATCH_SIZE);
             List<MonitorEntity> activeToSave = new ArrayList<>();
             for (MonitorEntity m : due) {
-                if (pauseProbe != null && !pauseProbe.isSchedulerEnabled(m.getUserId())) {
+                if (pauseProbe != null && !pauseProbe.isSchedulerEnabled(m.getWorkspaceId(), m.getUserId())) {
                     continue;
                 }
                 m.setLeaseUntil(now.plusSeconds(LEASE_SECONDS));
