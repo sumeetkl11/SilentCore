@@ -14,8 +14,8 @@ spring:
       idle-timeout: 60000
       max-lifetime: 240000
       keepalive-time: 0
-      # Localhost workaround for Neon Free cold-starts after long idle (3 x 1-minute retries = 180s).
-      # TODO(production): Improve for production deployment (e.g., always-on compute / Neon pooler / startup probe). See docs/future_plans.md (Problem 4).
+      # Localhost/cold-start safety net for Neon Free wake-ups (3 x 1-minute retries = 180s).
+      # See docs/roadmap/neon-ops-and-recovery.md for -pooler, Flyway retries, and probe tuning.
       connection-timeout: 60000
       initialization-fail-timeout: 180000
   jpa:
@@ -25,6 +25,15 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+    # PgBouncer transaction pooling (-pooler) breaks Flyway session locks.
+    # Use Neon's direct endpoint for Flyway when NEON_JDBC_URL targets -pooler.
+    # Flyway uses a separate SimpleDriverDataSource when url is set (bypassing Hikari retries),
+    # so connect-retries preserves Neon Free cold-start resilience (Problem 4).
+    url: ${NEON_DIRECT_JDBC_URL:${spring.datasource.url}}
+    user: ${NEON_USERNAME:pulseguard}
+    password: ${NEON_PASSWORD:pulseguard}
+    connect-retries: 6
+    connect-retries-interval: 20s
   data:
     redis:
       url: ${UPSTASH_REDIS_URL:redis://localhost:6379}
@@ -54,6 +63,14 @@ management:
     web:
       exposure:
         include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+      group:
+        readiness:
+          include: readinessState,db,redis
   otlp:
     metrics:
       export:
@@ -98,6 +115,14 @@ pulseguard:
     headers-aes-key-base64: ${PULSEGUARD_HEADERS_AES_KEY_BASE64:}
   cors:
     allowed-origin: ${PULSEGUARD_CORS_ORIGIN:http://localhost:5173}
+  cookie:
+    secure: ${PULSEGUARD_COOKIE_SECURE:false}
+  app:
+    base-url: ${PULSEGUARD_APP_BASE_URL:http://localhost:5173}
+  auth:
+    require-verified-email: ${PULSEGUARD_REQUIRE_VERIFIED_EMAIL:false}
+  oauth2:
+    enabled: ${PULSEGUARD_OAUTH2_ENABLED:false}
   ssrf:
     allow-local-chaos-in-dev: ${PULSEGUARD_ALLOW_LOCAL_CHAOS:true}
   resend:
@@ -108,3 +133,18 @@ pulseguard:
     model: ${PULSEGUARD_AI_MODEL:gemini-4-hydrogen}
     embedding-model: gemini-embedding-001
     embedding-dimensions: 768
+  quotas:
+    default-monitors: ${PULSEGUARD_DEFAULT_MONITOR_QUOTA:25}
+  checker:
+    region: ${PULSEGUARD_PROBE_REGION:PRIMARY}
+---
+spring:
+  config:
+    activate:
+      on-profile: test
+management:
+  endpoint:
+    health:
+      # application-test.yaml disables management.health.redis.enabled on H2/no-Redis tests.
+      # Keep fail-fast validation enabled (default true) in production/default profile.
+      validate-group-membership: false
