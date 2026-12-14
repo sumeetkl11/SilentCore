@@ -1,11 +1,13 @@
 package com.pulseguard.ai;
 
 import com.google.genai.Client;
+import com.google.genai.types.Content;
 import com.google.genai.types.EmbedContentConfig;
 import com.google.genai.types.EmbedContentResponse;
 import com.google.genai.types.GenerateContentConfig;
 import com.google.genai.types.GenerateContentResponse;
 import com.google.genai.types.GenerateContentResponseUsageMetadata;
+import com.google.genai.types.Part;
 import com.google.genai.types.Schema;
 import com.google.genai.types.Type;
 import com.google.genai.types.UsageMetadata;
@@ -41,6 +43,14 @@ public class GeminiClientAdapter {
     public record EmbeddingResult(
             float[] vector,
             int promptTokens,
+            String modelName
+    ) {
+    }
+
+    public record AssistantReplyResult(
+            String answer,
+            int promptTokens,
+            int completionTokens,
             String modelName
     ) {
     }
@@ -119,6 +129,58 @@ public class GeminiClientAdapter {
                     "Gemini explanation request failed: " + ex.getMessage(),
                     ex);
         }
+    }
+
+    public AssistantReplyResult generateAssistantReply(
+            String systemPrompt,
+            String userContextJson,
+            String optionalUserApiKey) {
+        boolean usingByok = optionalUserApiKey != null && !optionalUserApiKey.isBlank();
+        if (!usingByok && !isEnabled()) {
+            throw new PulseGuardException(
+                    ErrorCode.AI_DISABLED,
+                    "AI assistant is disabled because no Gemini API key is configured");
+        }
+        GenerateContentConfig config = GenerateContentConfig.builder()
+                .systemInstruction(Content.fromParts(Part.fromText(systemPrompt)))
+                .maxOutputTokens(1024)
+                .temperature(0.2f)
+                .build();
+        try {
+            GenerateContentResponse response;
+            if (usingByok) {
+                try (Client byokClient = openByokClient(optionalUserApiKey.trim())) {
+                    response = executeGenerateContent(byokClient, userContextJson, config);
+                }
+            } else {
+                response = executeGenerateContent(client, userContextJson, config);
+            }
+            String text = response.text();
+            if (text == null || text.isBlank()) {
+                throw new PulseGuardException(ErrorCode.AI_DISABLED, "Gemini assistant returned an empty response");
+            }
+            GenerateContentResponseUsageMetadata usage = response.usageMetadata().orElse(null);
+            int promptTokens = usage != null ? usage.promptTokenCount().orElse(0) : 0;
+            int completionTokens = usage != null ? usage.candidatesTokenCount().orElse(0) : 0;
+            return new AssistantReplyResult(text.trim(), promptTokens, completionTokens, model);
+        } catch (PulseGuardException ex) {
+            throw ex;
+        } catch (RuntimeException ex) {
+            // Never log exception messages or URLs that might embed a BYOK key.
+            log.warn("Gemini assistant call failed (byok={}): {}", usingByok, ex.getClass().getSimpleName());
+            String safeMessage = usingByok
+                    ? "Gemini request using your saved API key failed; verify the key and quota in Settings"
+                    : "Gemini assistant request failed; core monitoring remains unaffected";
+            throw new PulseGuardException(ErrorCode.AI_DISABLED, safeMessage);
+        }
+    }
+
+    Client openByokClient(String trimmedApiKey) {
+        return Client.builder().apiKey(trimmedApiKey).build();
+    }
+
+    GenerateContentResponse executeGenerateContent(Client target, String prompt, GenerateContentConfig config) {
+        return target.models.generateContent(model, prompt, config);
     }
 
     public Optional<EmbeddingResult> embedText(String text) {
