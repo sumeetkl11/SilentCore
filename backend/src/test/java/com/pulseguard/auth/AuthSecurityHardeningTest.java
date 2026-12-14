@@ -42,6 +42,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -91,8 +92,10 @@ class AuthSecurityHardeningTest {
         String loginBody = "{\"email\":\"nobody@pulseguard.dev\",\"password\":\"WrongPassword123!\"}";
 
         for (int i = 1; i <= 20; i++) {
+            final int attempt = i;
             mockMvc.perform(post("/api/v1/auth/login")
-                            .header("X-Forwarded-For", ipA + ", 10.0.0.1")
+                            .with(req -> { req.setRemoteAddr(ipA); return req; })
+                            .header("X-Forwarded-For", "198.51.100." + attempt)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(loginBody))
                     .andExpect(status().isUnauthorized());
@@ -100,8 +103,10 @@ class AuthSecurityHardeningTest {
 
         verify(stringRedisTemplate).expire("pulseguard:arl:ip:" + ipA, Duration.ofSeconds(60));
 
+        // Rotating spoofed X-Forwarded-For must NOT bypass rate limit for same remoteAddr
         mockMvc.perform(post("/api/v1/auth/login")
-                        .header("X-Forwarded-For", ipA)
+                        .with(req -> { req.setRemoteAddr(ipA); return req; })
+                        .header("X-Forwarded-For", "198.51.100.250")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginBody))
                 .andExpect(status().isTooManyRequests())
@@ -116,39 +121,48 @@ class AuthSecurityHardeningTest {
 
         // Guarded sibling endpoints share the per-IP auth limit bucket
         mockMvc.perform(post("/api/v1/auth/register")
-                        .header("X-Forwarded-For", ipA)
+                        .with(req -> { req.setRemoteAddr(ipA); return req; })
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"x@pulseguard.dev\",\"password\":\"StrongPassword123!\",\"displayName\":\"User X\"}"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().string(HttpHeaders.RETRY_AFTER, "60"));
 
         mockMvc.perform(post("/api/v1/auth/refresh")
-                        .header("X-Forwarded-For", ipA)
+                        .with(req -> { req.setRemoteAddr(ipA); return req; })
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"refreshToken\":\"dummy-token\"}"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().string(HttpHeaders.RETRY_AFTER, "60"));
 
         mockMvc.perform(post("/api/v1/auth/forgot-password")
-                        .header("X-Forwarded-For", ipA)
+                        .with(req -> { req.setRemoteAddr(ipA); return req; })
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"nobody@pulseguard.dev\"}"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().string(HttpHeaders.RETRY_AFTER, "60"));
 
-        // Different IP stays unaffected
+        // Different remoteAddr stays unaffected
         mockMvc.perform(post("/api/v1/auth/login")
-                        .header("X-Forwarded-For", "203.0.113.99")
+                        .with(req -> { req.setRemoteAddr("203.0.113.99"); return req; })
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginBody))
                 .andExpect(status().isUnauthorized());
 
         // Non-guarded auth route (logout) is not blocked by AuthRateLimitFilter
         mockMvc.perform(post("/api/v1/auth/logout")
-                        .header("X-Forwarded-For", ipA)
+                        .with(req -> { req.setRemoteAddr(ipA); return req; })
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"refreshToken\":\"dummy-token\"}"))
                 .andExpect(status().isNoContent());
+
+        // CORS preflight permits X-Workspace-Id header
+        mockMvc.perform(options("/api/v1/monitors")
+                        .header(HttpHeaders.ORIGIN, "http://localhost:5173")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "Authorization, X-Workspace-Id"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS,
+                        org.hamcrest.Matchers.containsString("X-Workspace-Id")));
     }
 
     @Test
