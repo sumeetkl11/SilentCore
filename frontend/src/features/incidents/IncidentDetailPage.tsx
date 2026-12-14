@@ -3,6 +3,7 @@ import { AlertCircle, ArrowLeft, CheckCircle2, Cpu, ShieldCheck } from "lucide-r
 import { Link, useParams } from "react-router";
 import { JsonSchemaDiffView } from "../../shared/ui/JsonSchemaDiffView";
 import { SeverityBadge } from "../../shared/ui/SeverityBadge";
+import { PostMortemCard } from "./PostMortemCard";
 import {
   isAiDisabledError,
   useAcceptBaseline,
@@ -173,6 +174,8 @@ export function IncidentDetailPage() {
           </form>
         )}
       </section>
+
+      <PostMortemCard incidentId={incident.id} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section className={`${cardClass} space-y-3`}>
