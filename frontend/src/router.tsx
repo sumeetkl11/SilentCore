@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import { createBrowserRouter, Outlet, useLocation } from "react-router";
+import { createBrowserRouter, Navigate, Outlet, useLocation } from "react-router";
 import { GuestRoute } from "./features/auth/GuestRoute";
 import { ProtectedRoute } from "./features/auth/ProtectedRoute";
 import { trackPageView } from "./shared/analytics/ga4";
@@ -21,6 +21,18 @@ const LoginPage = lazy(() =>
 const RegisterPage = lazy(() =>
   import("./features/auth/RegisterPage").then((m) => ({ default: m.RegisterPage })),
 );
+const ForgotPasswordPage = lazy(() =>
+  import("./features/auth/ForgotPasswordPage").then((m) => ({ default: m.ForgotPasswordPage })),
+);
+const ResetPasswordPage = lazy(() =>
+  import("./features/auth/ResetPasswordPage").then((m) => ({ default: m.ResetPasswordPage })),
+);
+const VerifyEmailPage = lazy(() =>
+  import("./features/auth/VerifyEmailPage").then((m) => ({ default: m.VerifyEmailPage })),
+);
+const OAuthCallbackPage = lazy(() =>
+  import("./features/auth/OAuthCallbackPage").then((m) => ({ default: m.OAuthCallbackPage })),
+);
 const MonitorsPage = lazy(() =>
   import("./features/monitors/MonitorsPage").then((m) => ({ default: m.MonitorsPage })),
 );
@@ -39,14 +51,27 @@ const AlertChannelsPage = lazy(() =>
 const ChaosSimulatorPage = lazy(() =>
   import("./features/chaos/ChaosSimulatorPage").then((m) => ({ default: m.ChaosSimulatorPage })),
 );
-const AiObservabilityPage = lazy(() =>
-  import("./features/ai-usage/AiObservabilityPage").then((m) => ({ default: m.AiObservabilityPage })),
+const AiAssistantPage = lazy(() =>
+  import("./features/assistant/AiAssistantPage").then((m) => ({ default: m.AiAssistantPage })),
+);
+const SettingsPage = lazy(() =>
+  import("./features/settings/SettingsPage").then((m) => ({ default: m.SettingsPage })),
+);
+const AcceptInvitePage = lazy(() =>
+  import("./features/workspaces/AcceptInvitePage").then((m) => ({ default: m.AcceptInvitePage })),
+);
+const PublicStatusPage = lazy(() =>
+  import("./features/public/PublicStatusPage").then((m) => ({ default: m.PublicStatusPage })),
 );
 
 const ROUTE_TITLES: ReadonlyArray<[RegExp, string, boolean]> = [
   [/^\/$/, "PulseGuard — API Uptime, Keep-Alive & Schema Drift Monitor", true],
   [/^\/login$/, "Sign in | PulseGuard", false],
   [/^\/register$/, "Create account | PulseGuard", false],
+  [/^\/forgot-password$/, "Recover Account | PulseGuard", false],
+  [/^\/reset-password$/, "Reset Password | PulseGuard", false],
+  [/^\/verify-email$/, "Verify Email | PulseGuard", false],
+  [/^\/auth\/callback$/, "Signing in | PulseGuard", false],
   [/^\/privacy$/, "Privacy Policy | PulseGuard", true],
   [/^\/terms$/, "Terms of Service | PulseGuard", true],
   [/^\/security$/, "Security Overview | PulseGuard", true],
@@ -56,7 +81,11 @@ const ROUTE_TITLES: ReadonlyArray<[RegExp, string, boolean]> = [
   [/^\/incidents\/[^/]+$/, "Incident Details | PulseGuard", false],
   [/^\/alerts$/, "Alert Channels | PulseGuard", false],
   [/^\/chaos$/, "Chaos Simulator | PulseGuard", false],
-  [/^\/ai-usage$/, "AI Usage | PulseGuard", false],
+  [/^\/assistant$/, "AI Assistant | PulseGuard", false],
+  [/^\/settings$/, "Settings | PulseGuard", false],
+  [/^\/ai-usage$/, "Settings | PulseGuard", false],
+  [/^\/invite\/[^/]+$/, "Workspace Invite | PulseGuard", false],
+  [/^\/status\/[^/]+$/, "Service Status | PulseGuard", true],
 ];
 
 function syncRobotsMeta(indexable: boolean): void {
@@ -101,8 +130,14 @@ export const router = createBrowserRouter([
           { path: "/", element: <LandingPitchPage /> },
           { path: "/login", element: <LoginPage /> },
           { path: "/register", element: <RegisterPage /> },
+          { path: "/forgot-password", element: <ForgotPasswordPage /> },
         ],
       },
+      { path: "/reset-password", element: <ResetPasswordPage /> },
+      { path: "/verify-email", element: <VerifyEmailPage /> },
+      { path: "/auth/callback", element: <OAuthCallbackPage /> },
+      { path: "/invite/:token", element: <AcceptInvitePage /> },
+      { path: "/status/:slug", element: <PublicStatusPage /> },
       { path: "/privacy", element: <LegalPage section="privacy" /> },
       { path: "/terms", element: <LegalPage section="terms" /> },
       { path: "/security", element: <LegalPage section="security" /> },
@@ -119,7 +154,9 @@ export const router = createBrowserRouter([
               { path: "incidents/:id", element: <IncidentDetailPage /> },
               { path: "alerts", element: <AlertChannelsPage /> },
               { path: "chaos", element: <ChaosSimulatorPage /> },
-              { path: "ai-usage", element: <AiObservabilityPage /> },
+              { path: "assistant", element: <AiAssistantPage /> },
+              { path: "settings", element: <SettingsPage /> },
+              { path: "ai-usage", element: <Navigate to="/settings?tab=ai-usage" replace /> },
             ],
           },
         ],
