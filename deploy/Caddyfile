@@ -1,0 +1,32 @@
+{$PULSEGUARD_DOMAIN:localhost} {
+    encode gzip zstd
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+    }
+
+    handle /api/v1/stream/* {
+        reverse_proxy backend:8080 {
+            flush_interval -1
+        }
+    }
+
+    handle /api/* {
+        reverse_proxy backend:8080
+    }
+
+    handle /login/oauth2/* {
+        reverse_proxy backend:8080
+    }
+
+    handle /oauth2/* {
+        reverse_proxy backend:8080
+    }
+
+    handle /actuator/health* {
+        reverse_proxy backend:8080
+    }
+}
