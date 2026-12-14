@@ -5,6 +5,11 @@ import com.pulseguard.common.PulseGuardException.ErrorCode;
 import com.pulseguard.incident.IncidentEntity.IncidentKind;
 import com.pulseguard.incident.IncidentEntity.IncidentSeverity;
 import com.pulseguard.incident.IncidentEntity.IncidentStatus;
+import com.pulseguard.monitor.MonitorEntity;
+import com.pulseguard.monitor.MonitorRepository;
+import com.pulseguard.workspace.WorkspaceAccessService;
+import com.pulseguard.workspace.WorkspaceMemberEntity.WorkspaceRole;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
@@ -25,9 +30,21 @@ public class IncidentService {
     private static final int MAX_RESOLUTION_NOTE_LEN = 2000;
 
     private final IncidentRepository incidentRepository;
+    private final MonitorRepository monitorRepository;
+    private final WorkspaceAccessService workspaceAccessService;
 
     public IncidentService(IncidentRepository incidentRepository) {
+        this(incidentRepository, null, null);
+    }
+
+    @Autowired
+    public IncidentService(
+            IncidentRepository incidentRepository,
+            MonitorRepository monitorRepository,
+            WorkspaceAccessService workspaceAccessService) {
         this.incidentRepository = incidentRepository;
+        this.monitorRepository = monitorRepository;
+        this.workspaceAccessService = workspaceAccessService;
     }
 
     @Transactional
@@ -64,6 +81,9 @@ public class IncidentService {
             return incidentRepository.save(active);
         }
 
+        UUID workspaceId = monitorRepository == null ? null : monitorRepository.findById(monitorId)
+                .map(MonitorEntity::getWorkspaceId)
+                .orElse(null);
         IncidentEntity created = new IncidentEntity(
                 monitorId,
                 userId,
@@ -76,6 +96,7 @@ public class IncidentService {
                 null,
                 nowMicros(),
                 null);
+        created.setWorkspaceId(workspaceId);
         return incidentRepository.save(created);
     }
 
@@ -100,36 +121,88 @@ public class IncidentService {
     @Transactional(readOnly = true)
     public List<IncidentEntity> listForUser(UUID userId, IncidentStatus status, IncidentKind kind) {
         requireArg(userId, "userId");
-        if (status != null && kind != null) {
-            return incidentRepository.findByUserIdAndStatusAndKindOrderByOpenedAtDesc(userId, status, kind);
+        return queryByUser(userId, status, kind);
+    }
+
+    @Transactional
+    public List<IncidentEntity> listForWorkspace(UUID userId, UUID workspaceId, IncidentStatus status, IncidentKind kind) {
+        requireArg(userId, "userId");
+        if (workspaceId == null && workspaceAccessService == null) {
+            return queryByUser(userId, status, kind);
         }
-        if (status != null) {
-            return incidentRepository.findByUserIdAndStatusOrderByOpenedAtDesc(userId, status);
+        var access = workspaceAccessService.resolveWorkspace(userId, workspaceId, WorkspaceRole.VIEWER);
+        UUID wsId = access.workspaceId();
+        List<IncidentEntity> rows = queryByWorkspace(wsId, status, kind);
+        if (rows.isEmpty() && access.workspace().isPersonal()) {
+            return queryByUser(userId, status, kind).stream()
+                    .filter(i -> i.getWorkspaceId() == null)
+                    .toList();
         }
-        if (kind != null) {
-            return incidentRepository.findByUserIdAndKindOrderByOpenedAtDesc(userId, kind);
-        }
+        return rows;
+    }
+
+    private List<IncidentEntity> queryByWorkspace(UUID wsId, IncidentStatus status, IncidentKind kind) {
+        if (status != null && kind != null) return incidentRepository.findByWorkspaceIdAndStatusAndKindOrderByOpenedAtDesc(wsId, status, kind);
+        if (status != null) return incidentRepository.findByWorkspaceIdAndStatusOrderByOpenedAtDesc(wsId, status);
+        if (kind != null) return incidentRepository.findByWorkspaceIdAndKindOrderByOpenedAtDesc(wsId, kind);
+        return incidentRepository.findByWorkspaceIdOrderByOpenedAtDesc(wsId);
+    }
+
+    private List<IncidentEntity> queryByUser(UUID userId, IncidentStatus status, IncidentKind kind) {
+        if (status != null && kind != null) return incidentRepository.findByUserIdAndStatusAndKindOrderByOpenedAtDesc(userId, status, kind);
+        if (status != null) return incidentRepository.findByUserIdAndStatusOrderByOpenedAtDesc(userId, status);
+        if (kind != null) return incidentRepository.findByUserIdAndKindOrderByOpenedAtDesc(userId, kind);
         return incidentRepository.findByUserIdOrderByOpenedAtDesc(userId);
     }
 
     @Transactional(readOnly = true)
     public IncidentEntity getOwnedIncident(UUID userId, UUID incidentId) {
+        return getWorkspaceIncident(userId, null, incidentId);
+    }
+
+    @Transactional(readOnly = true)
+    public IncidentEntity getWorkspaceIncident(UUID userId, UUID workspaceId, UUID incidentId) {
         requireArg(userId, "userId");
         requireArg(incidentId, "incidentId");
-        return incidentRepository.findByIdAndUserId(incidentId, userId)
+        IncidentEntity incident = incidentRepository.findById(incidentId)
                 .orElseThrow(() -> new PulseGuardException(ErrorCode.NOT_FOUND, "Incident not found"));
+        authorizeIncidentAccess(userId, workspaceId, incident, WorkspaceRole.VIEWER);
+        return incident;
     }
 
     @Transactional
     public IncidentEntity resolveOwnedIncident(UUID userId, UUID incidentId, String note) {
+        return resolveWorkspaceIncident(userId, null, incidentId, note);
+    }
+
+    @Transactional
+    public IncidentEntity resolveWorkspaceIncident(UUID userId, UUID workspaceId, UUID incidentId, String note) {
         requireArg(userId, "userId");
         requireArg(incidentId, "incidentId");
         String normalizedNote = normalizeResolutionNote(note);
 
-        IncidentEntity incident = incidentRepository.findByIdAndUserId(incidentId, userId)
+        IncidentEntity incident = incidentRepository.findById(incidentId)
                 .orElseThrow(() -> new PulseGuardException(ErrorCode.NOT_FOUND, "Incident not found"));
+        authorizeIncidentAccess(userId, workspaceId, incident, WorkspaceRole.EDITOR);
         incident.resolve(normalizedNote, nowMicros());
         return incidentRepository.save(incident);
+    }
+
+    private void authorizeIncidentAccess(UUID userId, UUID workspaceId, IncidentEntity incident, WorkspaceRole minRole) {
+        if (workspaceId != null) {
+            if (!workspaceId.equals(incident.getWorkspaceId())) {
+                throw new PulseGuardException(ErrorCode.NOT_FOUND, "Incident not found");
+            }
+            workspaceAccessService.requireResourceRole(userId, workspaceId, minRole);
+            return;
+        }
+        if (incident.getWorkspaceId() != null && workspaceAccessService != null) {
+            workspaceAccessService.requireResourceRole(userId, incident.getWorkspaceId(), minRole);
+            return;
+        }
+        if (!userId.equals(incident.getUserId())) {
+            throw new PulseGuardException(ErrorCode.NOT_FOUND, "Incident not found");
+        }
     }
 
     private static Instant nowMicros() {
