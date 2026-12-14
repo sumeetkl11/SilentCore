@@ -7,6 +7,8 @@ import com.pulseguard.checker.CheckEvents.StateAlertEvent;
 import com.pulseguard.checker.CheckResultEntity.DriftSeverity;
 import com.pulseguard.checker.MonitorStateMachine.MonitorSnapshot;
 import com.pulseguard.checker.MonitorStateMachine.TransitionResult;
+import com.pulseguard.common.RealtimeEventBus;
+import com.pulseguard.common.RealtimeEventBus.RealtimeMonitorEvent;
 import com.pulseguard.incident.IncidentEntity;
 import com.pulseguard.incident.IncidentEntity.IncidentKind;
 import com.pulseguard.incident.IncidentEntity.IncidentSeverity;
@@ -40,7 +42,7 @@ public class StateMachineConsumer {
 
     private static final Logger log = LoggerFactory.getLogger(StateMachineConsumer.class);
     private static final String CACHE_PREFIX = "pulseguard:dash:";
-    private static final int SSL_EXPIRY_THRESHOLD_DAYS = 14;
+    private static final int SSL_EXPIRY_MAX_DAYS = 30;
     private static final int CONFIRMATION_RETRY_MAX_SECONDS = 10;
     private static final int MAX_SEEN_EVENTS = 1024;
 
@@ -50,6 +52,7 @@ public class StateMachineConsumer {
     private final IncidentService incidentService;
     private final ObjectProvider<StringRedisTemplate> redisTemplateProvider;
     private final ObjectProvider<KafkaTemplate<String, String>> kafkaTemplateProvider;
+    private final ObjectProvider<RealtimeEventBus> realtimeEventBusProvider;
     private final JsonMapper jsonMapper;
     private final Map<UUID, Boolean> processedEventIds = Collections.synchronizedMap(
             new LinkedHashMap<>(256, 0.75f, true) {
@@ -67,12 +70,27 @@ public class StateMachineConsumer {
             ObjectProvider<StringRedisTemplate> redisTemplateProvider,
             ObjectProvider<KafkaTemplate<String, String>> kafkaTemplateProvider,
             JsonMapper jsonMapper) {
+        this(monitorRepository, checkResultRepository, stateMachine, incidentService,
+                redisTemplateProvider, kafkaTemplateProvider, null, jsonMapper);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public StateMachineConsumer(
+            MonitorRepository monitorRepository,
+            CheckResultRepository checkResultRepository,
+            MonitorStateMachine stateMachine,
+            IncidentService incidentService,
+            ObjectProvider<StringRedisTemplate> redisTemplateProvider,
+            ObjectProvider<KafkaTemplate<String, String>> kafkaTemplateProvider,
+            ObjectProvider<RealtimeEventBus> realtimeEventBusProvider,
+            JsonMapper jsonMapper) {
         this.monitorRepository = monitorRepository;
         this.checkResultRepository = checkResultRepository;
         this.stateMachine = stateMachine;
         this.incidentService = incidentService;
         this.redisTemplateProvider = redisTemplateProvider;
         this.kafkaTemplateProvider = kafkaTemplateProvider;
+        this.realtimeEventBusProvider = realtimeEventBusProvider;
         this.jsonMapper = jsonMapper;
     }
 
@@ -97,9 +115,11 @@ public class StateMachineConsumer {
         }
 
         Instant checkedAt = event.checkedAt() != null ? event.checkedAt() : Instant.now();
-        CheckResultEntity savedCheck = checkResultRepository.save(new CheckResultEntity(
+        CheckResultEntity checkEntity = new CheckResultEntity(
                 monitor.getId(), event.statusCode(), event.latencyMs(),
-                event.outcome(), DriftSeverity.NONE, event.errorCode(), checkedAt));
+                event.outcome(), DriftSeverity.NONE, event.errorCode(), checkedAt);
+        checkEntity.setProbeRegion(event.probeRegion());
+        CheckResultEntity savedCheck = checkResultRepository.save(checkEntity);
 
         TransitionResult transition = stateMachine.evaluate(
                 new MonitorSnapshot(toMachineState(monitor.getHealthState()),
@@ -109,9 +129,9 @@ public class StateMachineConsumer {
         Integer previousSslDays = monitor.getSslDaysRemaining();
         monitor.setHealthState(toEntityState(transition.nextState()));
         monitor.setConsecutiveFailures(transition.consecutiveFailures());
-        if (event.sslDaysRemaining() != null) {
-            monitor.setSslDaysRemaining(event.sslDaysRemaining());
-        }
+        if (event.sslDaysRemaining() != null) monitor.setSslDaysRemaining(event.sslDaysRemaining());
+        if (event.sslIssuer() != null) monitor.setSslIssuer(event.sslIssuer());
+        if (event.sslExpiresAt() != null) monitor.setSslExpiresAt(event.sslExpiresAt());
         monitor.setLeaseUntil(null);
         long delaySeconds = transition.scheduleConfirmationRetry()
                 ? Math.min(monitor.getIntervalSeconds(), CONFIRMATION_RETRY_MAX_SECONDS)
@@ -124,7 +144,12 @@ public class StateMachineConsumer {
         handleSslExpiry(monitor, event.sslDaysRemaining(), previousSslDays, checkedAt);
 
         if (transition.stateChanged()) {
-            evictDashboardCache(monitor.getUserId());
+            evictDashboardCache(monitor.getWorkspaceId(), monitor.getUserId());
+            if (realtimeEventBusProvider != null) {
+                realtimeEventBusProvider.ifAvailable(bus -> bus.publishMonitorUpdate(new RealtimeMonitorEvent(
+                        monitor.getWorkspaceId(), monitor.getId(), monitor.getHealthState().name(),
+                        monitor.getSslDaysRemaining(), savedCheck.getProbeRegion(), checkedAt)));
+            }
         }
         return new CheckExecutionDto(CheckResultDto.from(savedCheck), monitor.getHealthState(), savedCheck.getDriftSeverity());
     }
@@ -154,17 +179,18 @@ public class StateMachineConsumer {
     }
 
     private void handleSslExpiry(MonitorEntity monitor, Integer sslDays, Integer previousSslDays, Instant checkedAt) {
-        if (sslDays == null) {
-            return;
-        }
-        if (sslDays <= SSL_EXPIRY_THRESHOLD_DAYS) {
-            IncidentSeverity sev = sslDays <= 3 ? IncidentSeverity.CRITICAL : IncidentSeverity.WARNING;
+        if (sslDays == null) return;
+        if (sslDays <= SSL_EXPIRY_MAX_DAYS) {
+            IncidentSeverity sev = sslSeverityForDays(sslDays);
+            int stage = sslStage(sslDays);
+            int prevStage = previousSslDays == null ? 0 : sslStage(previousSslDays);
             String summary = sslDays <= 0
                     ? "TLS certificate expired (" + sslDays + " days)"
-                    : "TLS certificate expires in " + sslDays + " days";
+                    : "TLS certificate expires in " + sslDays + " days"
+                      + (monitor.getSslIssuer() != null ? " [" + truncate(monitor.getSslIssuer(), 60) + "]" : "");
             IncidentEntity incident = incidentService.openOrUpdateActiveIncident(
-                    monitor.getId(), monitor.getUserId(), IncidentKind.SSL_EXPIRY, sev, summary);
-            if (previousSslDays == null || previousSslDays > SSL_EXPIRY_THRESHOLD_DAYS) {
+                    monitor.getId(), monitor.getUserId(), IncidentKind.SSL_EXPIRY, sev, truncate(summary, 280));
+            if (stage > prevStage) {
                 publishAlertFailOpen(new StateAlertEvent(
                         UUID.randomUUID(), incident.getId(), monitor.getId(), monitor.getUserId(),
                         monitor.getName(), "SSL_EXPIRY", sev, summary, checkedAt));
@@ -175,28 +201,29 @@ public class StateMachineConsumer {
         }
     }
 
-    private void evictDashboardCache(UUID userId) {
+    private static IncidentSeverity sslSeverityForDays(int days) {
+        return days <= 7 ? IncidentSeverity.CRITICAL : (days <= 14 ? IncidentSeverity.WARNING : IncidentSeverity.INFO);
+    }
+
+    private static int sslStage(int days) {
+        return days <= 7 ? 3 : (days <= 14 ? 2 : (days <= 30 ? 1 : 0));
+    }
+
+    private void evictDashboardCache(UUID workspaceId, UUID userId) {
         StringRedisTemplate redis = redisTemplateProvider.getIfAvailable();
-        if (redis == null) {
-            return;
-        }
+        if (redis == null) return;
         try {
+            if (workspaceId != null) redis.delete("pulseguard:dash:ws:" + workspaceId);
             redis.delete(CACHE_PREFIX + userId);
-        } catch (DataAccessException ex) {
-            log.warn("Failed to evict dashboard cache for user {}", userId, ex);
-        }
+        } catch (DataAccessException ex) { log.warn("Failed to evict dashboard cache for user {}", userId, ex); }
     }
 
     private void publishAlertFailOpen(StateAlertEvent event) {
         KafkaTemplate<String, String> kafka = kafkaTemplateProvider.getIfAvailable();
-        if (kafka == null) {
-            return;
-        }
+        if (kafka == null) return;
         try {
             kafka.send(CheckEvents.TOPIC_STATE_ALERTS, event.monitorId().toString(), jsonMapper.writeValueAsString(event));
-        } catch (RuntimeException ex) {
-            log.warn("Fail-open alert publish failed for monitor {}", event.monitorId(), ex);
-        }
+        } catch (RuntimeException ex) { log.warn("Fail-open alert publish failed for monitor {}", event.monitorId(), ex); }
     }
 
     private static String buildSummary(MonitorEntity monitor, CheckResultEvent event, TransitionResult transition) {
@@ -207,15 +234,11 @@ public class StateMachineConsumer {
         return truncate(transition.consecutiveFailures() + " consecutive failures (" + reason + ", " + event.latencyMs() + "ms)", 280);
     }
 
-    private static String truncate(String s, int max) {
-        return s.length() <= max ? s : s.substring(0, max);
-    }
+    private static String truncate(String s, int max) { return s.length() <= max ? s : s.substring(0, max); }
 
     private static MonitorStateMachine.HealthState toMachineState(HealthState s) {
         return s == null ? MonitorStateMachine.HealthState.PENDING : MonitorStateMachine.HealthState.valueOf(s.name());
     }
 
-    private static HealthState toEntityState(MonitorStateMachine.HealthState s) {
-        return HealthState.valueOf(s.name());
-    }
+    private static HealthState toEntityState(MonitorStateMachine.HealthState s) { return HealthState.valueOf(s.name()); }
 }
