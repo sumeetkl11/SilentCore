@@ -81,6 +81,24 @@ public class ResendEmailClient {
         }
     }
 
+    public boolean sendTransactionalHtml(String destinationEmail, String subject, String html) {
+        if (resend == null) {
+            return false;
+        }
+        try {
+            CreateEmailOptions options = CreateEmailOptions.builder()
+                    .from(fromEmail)
+                    .to(destinationEmail)
+                    .subject(truncate(subject, 200))
+                    .html(html)
+                    .build();
+            resend.emails().send(options);
+            return true;
+        } catch (ResendException ex) {
+            return false;
+        }
+    }
+
     @SuppressWarnings("unused")
     private DispatchResult resendFallback(String destinationEmail, AlertPayload alert, Throwable throwable) {
         if (throwable instanceof CallNotPermittedException) {
