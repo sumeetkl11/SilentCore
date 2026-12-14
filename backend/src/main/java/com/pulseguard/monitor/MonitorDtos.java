@@ -33,14 +33,17 @@ public final class MonitorDtos {
             boolean driftDetectionEnabled,
             String latestDriftSeverity,
             Integer lastLatencyMs,
-            Instant nextCheckAt
+            Instant nextCheckAt,
+            UUID groupId,
+            String roleLabel
     ) {
         public static MonitorSummaryDto from(MonitorEntity e) {
             return new MonitorSummaryDto(
                     e.getId(), e.getName(), e.getTargetUrl(), e.getHttpMethod(),
                     e.getPresetMode(), e.getIntervalSeconds(), e.getHealthState(),
                     e.getConsecutiveFailures(), e.getSslDaysRemaining(), e.isPaused(),
-                    e.isDriftDetectionEnabled(), "NONE", null, e.getNextCheckAt());
+                    e.isDriftDetectionEnabled(), "NONE", null, e.getNextCheckAt(),
+                    e.getGroupId(), e.getRoleLabel());
         }
     }
 
@@ -73,7 +76,12 @@ public final class MonitorDtos {
             int degradedLatencyMs,
             int timeoutMs,
             Object activeBaseline,
-            List<Object> recentRollups
+            List<Object> recentRollups,
+            UUID groupId,
+            String roleLabel,
+            String sslIssuer,
+            Instant sslExpiresAt,
+            List<MonitorEntity.JourneyStep> journeySteps
     ) {
         public static MonitorDetailDto from(MonitorEntity e) {
             return from(e, null, List.of());
@@ -86,7 +94,8 @@ public final class MonitorDtos {
                     e.getConsecutiveFailures(), e.getSslDaysRemaining(), e.isPaused(),
                     e.isDriftDetectionEnabled(), "NONE", null, e.getNextCheckAt(),
                     e.getRequestBody(), e.getHeaderNamesPreview(),
-                    e.getDegradedLatencyMs(), e.getTimeoutMs(), activeBaseline, List.copyOf(recentRollups));
+                    e.getDegradedLatencyMs(), e.getTimeoutMs(), activeBaseline, List.copyOf(recentRollups),
+                    e.getGroupId(), e.getRoleLabel(), e.getSslIssuer(), e.getSslExpiresAt(), e.getJourneySteps());
         }
     }
 
