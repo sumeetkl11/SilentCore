@@ -48,7 +48,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 @TestPropertySource(properties = {
         "pulseguard.resend.api-key=re_test_dummy_key",
-        "pulseguard.resend.from-email=alerts@pulseguard.dev"
+        "pulseguard.resend.from-email=alerts@pulseguard.dev",
+        "pulseguard.jwt.secret=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 })
 class AlertCooldownAndCircuitTest {
 
