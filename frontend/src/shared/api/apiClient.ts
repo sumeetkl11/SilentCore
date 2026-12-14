@@ -1,4 +1,5 @@
 import { useAuthStore } from "../store/authStore";
+import { useWorkspaceStore } from "../store/workspaceStore";
 import type { ProblemDetail, RefreshResponseDto } from "./types";
 
 export class ApiError extends Error {
@@ -38,17 +39,12 @@ function shouldAttemptRefresh(path: string, skipAuth?: boolean): boolean {
 let inflightRefresh: Promise<string | null> | null = null;
 
 async function performRefresh(): Promise<string | null> {
-  const { refreshToken, updateTokens, clearSession } = useAuthStore.getState();
-  if (!refreshToken) {
-    clearSession();
-    return null;
-  }
+  const { updateTokens, clearSession } = useAuthStore.getState();
 
   try {
     const response = await fetch("/api/v1/auth/refresh", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refreshToken }),
+      credentials: "include",
     });
     if (!response.ok) {
       if (response.status === 400 || response.status === 401 || response.status === 403) {
@@ -64,7 +60,7 @@ async function performRefresh(): Promise<string | null> {
   }
 }
 
-function refreshAccessTokenOnce(): Promise<string | null> {
+export function refreshAccessTokenOnce(): Promise<string | null> {
   if (!inflightRefresh) {
     inflightRefresh = performRefresh().finally(() => {
       inflightRefresh = null;
@@ -98,10 +94,15 @@ async function sendFetch(
   }
   if (token && !options.skipAuth) {
     headers.set("Authorization", `Bearer ${token}`);
+    const wsId = useWorkspaceStore.getState().activeWorkspaceId;
+    if (wsId && !headers.has("X-Workspace-Id")) {
+      headers.set("X-Workspace-Id", wsId);
+    }
   }
 
   return fetch(path, {
     ...options,
+    credentials: "include",
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });

@@ -5,7 +5,7 @@ import type { AuthSessionDto, RefreshResponseDto, UserDto } from "../api/types";
 interface AuthState {
   user: UserDto | null;
   accessToken: string | null;
-  refreshToken: string | null;
+  hasSession: boolean;
   setSession: (session: AuthSessionDto) => void;
   updateTokens: (tokens: RefreshResponseDto) => void;
   clearSession: () => void;
@@ -16,31 +16,31 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       user: null,
       accessToken: null,
-      refreshToken: null,
+      hasSession: false,
       setSession: (session) =>
         set({
           user: session.user,
           accessToken: session.accessToken,
-          refreshToken: session.refreshToken,
+          hasSession: true,
         }),
       updateTokens: (tokens) =>
         set({
           accessToken: tokens.accessToken,
-          refreshToken: tokens.refreshToken,
+          hasSession: true,
         }),
       clearSession: () =>
         set({
           user: null,
           accessToken: null,
-          refreshToken: null,
+          hasSession: false,
         }),
     }),
     {
       name: "pulseguard-auth",
+      // Security: never persist accessToken or refreshToken in localStorage ([P0].1).
       partialize: (state) => ({
         user: state.user,
-        accessToken: state.accessToken,
-        refreshToken: state.refreshToken,
+        hasSession: state.hasSession,
       }),
     },
   ),
