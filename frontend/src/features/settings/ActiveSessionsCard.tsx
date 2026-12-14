@@ -16,12 +16,15 @@ const fmtDate = (iso: string | null) =>
 export function ActiveSessionsCard() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const user = useAuthStore((s) => s.user);
   const clearSession = useAuthStore((s) => s.clearSession);
   const pushToast = useUiStore((s) => s.pushToast);
 
   const [confirmRevokeAll, setConfirmRevokeAll] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
+  const [confirmEmail, setConfirmEmail] = useState("");
+  const needsPassword = user?.hasPassword !== false;
 
   const sessionsQuery = useQuery({
     queryKey: SESSIONS_QUERY_KEY,
@@ -59,7 +62,7 @@ export function ActiveSessionsCard() {
     mutationFn: () =>
       apiRequest<void>("/api/v1/auth/account/delete", {
         method: "POST",
-        body: { currentPassword },
+        body: needsPassword ? { currentPassword } : { confirmEmail },
       }),
     onSuccess: () => {
       setConfirmDelete(false);
@@ -69,9 +72,10 @@ export function ActiveSessionsCard() {
     },
   });
 
+  const deleteInputValue = needsPassword ? currentPassword : confirmEmail;
   const handleDeleteSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!currentPassword.trim()) return;
+    if (!deleteInputValue.trim()) return;
     setConfirmDelete(true);
   };
 
@@ -155,7 +159,9 @@ export function ActiveSessionsCard() {
           <div>
             <h2 className="text-base font-medium text-[var(--pg-text)]">Delete account</h2>
             <p className="mt-1 text-sm text-[var(--pg-text-secondary)]">
-              Permanently deletes your account, monitors, incidents, and encrypted secrets. Enter your current password to confirm.
+              {needsPassword
+                ? "Permanently deletes your account, monitors, incidents, and encrypted secrets. Enter your current password to confirm."
+                : "Permanently deletes your account, monitors, incidents, and encrypted secrets. Type your account email to confirm."}
             </p>
           </div>
         </div>
@@ -169,17 +175,17 @@ export function ActiveSessionsCard() {
 
         <form onSubmit={handleDeleteSubmit} className="flex flex-col gap-2 sm:flex-row">
           <input
-            type="password"
+            type={needsPassword ? "password" : "email"}
             required
-            aria-label="Current password to delete account"
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-            placeholder="Current password"
+            aria-label={needsPassword ? "Current password to delete account" : "Account email to confirm deletion"}
+            value={deleteInputValue}
+            onChange={(e) => (needsPassword ? setCurrentPassword(e.target.value) : setConfirmEmail(e.target.value))}
+            placeholder={needsPassword ? "Current password" : (user?.email ?? "Your account email")}
             className="min-h-10 min-w-0 flex-1 rounded-lg border border-[var(--pg-border-strong)] bg-[var(--pg-bg)] px-3 text-sm text-[var(--pg-text)]"
           />
           <button
             type="submit"
-            disabled={!currentPassword.trim() || deleteAccount.isPending}
+            disabled={!deleteInputValue.trim() || deleteAccount.isPending}
             className="min-h-10 rounded-lg bg-[var(--pg-danger)] px-4 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
           >
             Delete account
