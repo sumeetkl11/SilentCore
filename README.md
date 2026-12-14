@@ -47,17 +47,19 @@ flowchart TD
 
 ## Documentation & Spec-Driven Blueprint
 
-PulseGuard is engineered using **GitHub Spec Kit** with every library version and cloud constraint verified before implementation:
+PulseGuard is engineered using **GitHub Spec Kit** with every library version and cloud constraint verified before implementation. See the [Documentation Index](docs/README.md) for the full layout:
 
+- [Documentation Index & Roadmap](docs/README.md)
 - [Research & Live Verification Lock](docs/01-research-verification.md)
 - [Technical Architecture & Shared Catalog](docs/02-architecture-and-contracts.md)
+- [Future Plans & Roadmap](docs/future_plans.md)
 - [Project Constitution](.specify/memory/constitution.md)
-- [Feature Specification](specs/001-silent-failure-monitor/spec.md)
-- [Implementation Plan](specs/001-silent-failure-monitor/plan.md)
-- [Canonical Data Model](specs/001-silent-failure-monitor/data-model.md)
-- [REST & Kafka Event Contracts](specs/001-silent-failure-monitor/contracts/rest-and-events.md)
-- [Swarm-Ready Task Graph](specs/001-silent-failure-monitor/tasks.md)
-- [Quickstart & Validation Guide](specs/001-silent-failure-monitor/quickstart.md)
+- [Feature Specification](docs/specs/001-silent-failure-monitor/spec.md)
+- [Implementation Plan](docs/specs/001-silent-failure-monitor/plan.md)
+- [Canonical Data Model](docs/specs/001-silent-failure-monitor/data-model.md)
+- [REST & Kafka Event Contracts](docs/specs/001-silent-failure-monitor/contracts/rest-and-events.md)
+- [Swarm-Ready Task Graph](docs/specs/001-silent-failure-monitor/tasks.md)
+- [Quickstart & Validation Guide](docs/specs/001-silent-failure-monitor/quickstart.md)
 
 ---
 

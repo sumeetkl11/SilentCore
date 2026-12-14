@@ -1,0 +1,29 @@
+# PulseGuard Documentation
+
+All architecture notes, feature specifications, roadmaps, and codebase knowledge-graph links live here so the repository root stays minimal (`README.md` + `LICENSE`).
+
+## Architecture & Roadmap
+
+- [Research & Live Verification Lock](01-research-verification.md) — Verified library versions, cloud constraints, and free-tier setup notes.
+- [Technical Architecture & Shared Catalog](02-architecture-and-contracts.md) — System architecture, component responsibilities, and shared catalog.
+- [Future Plans & Roadmap](future_plans.md) — Planned enhancements and upcoming milestones.
+
+## Feature Specifications (`docs/specs/`)
+
+### `001-silent-failure-monitor`
+
+- [Feature Specification](specs/001-silent-failure-monitor/spec.md)
+- [Implementation Plan](specs/001-silent-failure-monitor/plan.md)
+- [Canonical Data Model](specs/001-silent-failure-monitor/data-model.md)
+- [Research Notes](specs/001-silent-failure-monitor/research.md)
+- [REST & Kafka Event Contracts](specs/001-silent-failure-monitor/contracts/rest-and-events.md)
+- [Swarm-Ready Task Graph](specs/001-silent-failure-monitor/tasks.md)
+- [Quickstart & Validation Guide](specs/001-silent-failure-monitor/quickstart.md)
+- Checklists:
+  - [Architecture, Security & Quality Checklist](specs/001-silent-failure-monitor/checklists/architecture-security-quality.md)
+  - [Requirements Checklist](specs/001-silent-failure-monitor/checklists/requirements.md)
+
+## Governance & Codebase Graph
+
+- [Project Constitution](../.specify/memory/constitution.md)
+- [Graphify Report](../graphify-out/GRAPH_REPORT.md) & [Interactive Knowledge Graph](../graphify-out/graph.html)
