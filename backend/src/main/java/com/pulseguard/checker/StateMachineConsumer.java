@@ -7,6 +7,7 @@ import com.pulseguard.checker.CheckEvents.StateAlertEvent;
 import com.pulseguard.checker.CheckResultEntity.DriftSeverity;
 import com.pulseguard.checker.MonitorStateMachine.MonitorSnapshot;
 import com.pulseguard.checker.MonitorStateMachine.TransitionResult;
+import com.pulseguard.common.ConsumerSupport;
 import com.pulseguard.common.RealtimeEventBus;
 import com.pulseguard.common.RealtimeEventBus.RealtimeMonitorEvent;
 import com.pulseguard.incident.IncidentEntity;
@@ -19,7 +20,6 @@ import com.pulseguard.monitor.MonitorRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -28,8 +28,6 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
-import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -41,7 +39,6 @@ import java.util.UUID;
 public class StateMachineConsumer {
 
     private static final Logger log = LoggerFactory.getLogger(StateMachineConsumer.class);
-    private static final String CACHE_PREFIX = "pulseguard:dash:";
     private static final int SSL_EXPIRY_MAX_DAYS = 30;
     private static final int CONFIRMATION_RETRY_MAX_SECONDS = 10;
     private static final int MAX_SEEN_EVENTS = 1024;
@@ -54,13 +51,7 @@ public class StateMachineConsumer {
     private final ObjectProvider<KafkaTemplate<String, String>> kafkaTemplateProvider;
     private final ObjectProvider<RealtimeEventBus> realtimeEventBusProvider;
     private final JsonMapper jsonMapper;
-    private final Map<UUID, Boolean> processedEventIds = Collections.synchronizedMap(
-            new LinkedHashMap<>(256, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<UUID, Boolean> eldest) {
-                    return size() > MAX_SEEN_EVENTS;
-                }
-            });
+    private final Map<UUID, Boolean> processedEventIds = ConsumerSupport.newBoundedEventDedupMap(MAX_SEEN_EVENTS);
 
     public StateMachineConsumer(
             MonitorRepository monitorRepository,
@@ -144,7 +135,7 @@ public class StateMachineConsumer {
         handleSslExpiry(monitor, event.sslDaysRemaining(), previousSslDays, checkedAt);
 
         if (transition.stateChanged()) {
-            evictDashboardCache(monitor.getWorkspaceId(), monitor.getUserId());
+            ConsumerSupport.evictDashboardCache(redisTemplateProvider, monitor.getWorkspaceId(), monitor.getUserId(), log);
             if (realtimeEventBusProvider != null) {
                 realtimeEventBusProvider.ifAvailable(bus -> bus.publishMonitorUpdate(new RealtimeMonitorEvent(
                         monitor.getWorkspaceId(), monitor.getId(), monitor.getHealthState().name(),
@@ -207,15 +198,6 @@ public class StateMachineConsumer {
 
     private static int sslStage(int days) {
         return days <= 7 ? 3 : (days <= 14 ? 2 : (days <= 30 ? 1 : 0));
-    }
-
-    private void evictDashboardCache(UUID workspaceId, UUID userId) {
-        StringRedisTemplate redis = redisTemplateProvider.getIfAvailable();
-        if (redis == null) return;
-        try {
-            if (workspaceId != null) redis.delete("pulseguard:dash:ws:" + workspaceId);
-            redis.delete(CACHE_PREFIX + userId);
-        } catch (DataAccessException ex) { log.warn("Failed to evict dashboard cache for user {}", userId, ex); }
     }
 
     private void publishAlertFailOpen(StateAlertEvent event) {
