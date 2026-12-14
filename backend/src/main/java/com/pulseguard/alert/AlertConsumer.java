@@ -8,8 +8,9 @@ import com.pulseguard.checker.CheckEvents;
 import com.pulseguard.checker.CheckEvents.DriftEvent;
 import com.pulseguard.checker.CheckEvents.StateAlertEvent;
 import com.pulseguard.common.TelemetryMeters;
-import com.pulseguard.monitor.MonitorRepository;
 import com.pulseguard.monitor.MonitorEntity;
+import com.pulseguard.monitor.MonitorRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;
@@ -30,6 +31,7 @@ public class AlertConsumer {
     private final TelemetryMeters telemetryMeters;
     private final JsonMapper jsonMapper;
     private final MonitorRepository monitorRepository;
+    private final String appBaseUrl;
 
     public AlertConsumer(
             AlertChannelRepository channelRepository,
@@ -39,7 +41,8 @@ public class AlertConsumer {
             WebhookAlertClient webhookAlertClient,
             TelemetryMeters telemetryMeters,
             JsonMapper jsonMapper,
-            MonitorRepository monitorRepository) {
+            MonitorRepository monitorRepository,
+            @Value("${pulseguard.app.base-url:http://localhost:5173}") String appBaseUrl) {
         this.channelRepository = channelRepository;
         this.deliveryRepository = deliveryRepository;
         this.cooldownService = cooldownService;
@@ -48,6 +51,7 @@ public class AlertConsumer {
         this.telemetryMeters = telemetryMeters;
         this.jsonMapper = jsonMapper;
         this.monitorRepository = monitorRepository;
+        this.appBaseUrl = normalizeBaseUrl(appBaseUrl);
     }
 
     @KafkaListener(topics = CheckEvents.TOPIC_STATE_ALERTS, groupId = "pulseguard-alerts")
@@ -62,18 +66,15 @@ public class AlertConsumer {
 
     public void dispatchStateAlert(StateAlertEvent event) {
         if (event == null || event.userId() == null) return;
+        Optional<MonitorEntity> monitorOpt = event.monitorId() == null
+                ? Optional.empty() : monitorRepository.findById(event.monitorId());
+        String targetUrl = monitorOpt.map(MonitorEntity::getTargetUrl).orElse(null);
+        UUID workspaceId = monitorOpt.map(MonitorEntity::getWorkspaceId).orElse(null);
 
-        // Load monitor to get targetUrl
-        String targetUrl = null;
-        Optional<com.pulseguard.monitor.MonitorEntity> monitorOpt = monitorRepository.findById(event.monitorId());
-        if (monitorOpt.isPresent()) {
-            targetUrl = monitorOpt.get().getTargetUrl();
-        }
-
-        dispatch(new AlertPayload(
+        dispatchWithWorkspace(new AlertPayload(
                 event.incidentId(), event.monitorId(), event.userId(), event.monitorName(),
                 event.transition(), event.severity().name(), event.summary(), event.occurredAt(),
-                targetUrl, null, null, null, buildIncidentUrl(event.incidentId())));
+                targetUrl, null, null, null, buildIncidentUrl(event.incidentId())), workspaceId);
     }
 
     public void dispatchDriftEvent(DriftEvent event) {
@@ -81,29 +82,26 @@ public class AlertConsumer {
         int changeCount = event.changes() == null ? 0 : event.changes().size();
         String summary = event.driftSeverity().name() + " schema drift detected (" + changeCount + " change(s))";
 
-        // Load monitor to get targetUrl
-        String targetUrl = null;
-        Optional<com.pulseguard.monitor.MonitorEntity> monitorOpt = monitorRepository.findById(event.monitorId());
-        if (monitorOpt.isPresent()) {
-            targetUrl = monitorOpt.get().getTargetUrl();
-        }
+        Optional<MonitorEntity> monitorOpt = event.monitorId() == null
+                ? Optional.empty() : monitorRepository.findById(event.monitorId());
+        String targetUrl = monitorOpt.map(MonitorEntity::getTargetUrl).orElse(null);
+        UUID workspaceId = monitorOpt.map(MonitorEntity::getWorkspaceId).orElse(null);
 
-        dispatch(new AlertPayload(
+        dispatchWithWorkspace(new AlertPayload(
                 event.incidentId(), event.monitorId(), event.userId(), event.monitorName(),
                 "SCHEMA_DRIFT", event.driftSeverity().name(), summary, event.occurredAt(),
-                targetUrl, null, null, event.changes(), buildIncidentUrl(event.incidentId())));
-    }
-
-    private String buildIncidentUrl(UUID incidentId) {
-        if (incidentId == null) return null;
-        return "https://app.pulseguard.dev/incidents/" + incidentId;
+                targetUrl, null, null, event.changes(), buildIncidentUrl(event.incidentId())), workspaceId);
     }
 
     public void dispatch(AlertPayload alert) {
         UUID wsId = alert.monitorId() == null ? null
                 : monitorRepository.findById(alert.monitorId()).map(MonitorEntity::getWorkspaceId).orElse(null);
-        List<AlertChannelEntity> channels = wsId != null
-                ? channelRepository.findByWorkspaceIdAndEnabledTrue(wsId)
+        dispatchWithWorkspace(alert, wsId);
+    }
+
+    private void dispatchWithWorkspace(AlertPayload alert, UUID workspaceId) {
+        List<AlertChannelEntity> channels = workspaceId != null
+                ? channelRepository.findByWorkspaceIdAndEnabledTrue(workspaceId)
                 : channelRepository.findByUserIdAndEnabledTrue(alert.userId());
         if (channels.isEmpty()) {
             return;
@@ -125,10 +123,22 @@ public class AlertConsumer {
         }
     }
 
+    private String buildIncidentUrl(UUID incidentId) {
+        return incidentId == null ? null : appBaseUrl + "/incidents/" + incidentId;
+    }
+
     private DispatchResult sendViaChannel(AlertChannelEntity channel, AlertPayload alert) {
         return channel.getChannelType() == ChannelType.RESEND_EMAIL
                 ? resendEmailClient.send(channel.getDestination(), alert)
                 : webhookAlertClient.send(channel.getDestination(), alert);
+    }
+
+    private static String normalizeBaseUrl(String raw) {
+        String trimmed = (raw == null || raw.isBlank()) ? "http://localhost:5173" : raw.trim();
+        while (trimmed.endsWith("/")) {
+            trimmed = trimmed.substring(0, trimmed.length() - 1);
+        }
+        return trimmed;
     }
 
     private static String truncate(String s, int max) {
