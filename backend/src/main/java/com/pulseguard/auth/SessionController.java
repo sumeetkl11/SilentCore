@@ -69,7 +69,7 @@ public class SessionController {
     public ResponseEntity<Void> deleteAccount(
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody DeleteAccountRequest request) {
-        authService.deleteAccount(SecurityActor.currentUserId(jwt), request.currentPassword());
+        authService.deleteAccount(SecurityActor.currentUserId(jwt), request.currentPassword(), request.confirmEmail());
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, cookieHelper.buildClearCookie().toString())
                 .build();

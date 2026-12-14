@@ -199,11 +199,15 @@ public class AuthService {
     }
 
     @Transactional
-    public void deleteAccount(UUID userId, String currentPassword) {
+    public void deleteAccount(UUID userId, String currentPassword, String confirmEmail) {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new PulseGuardException(ErrorCode.NOT_FOUND, "User not found"));
-        if (user.getPasswordHash() == null || !passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
-            throw new PulseGuardException(ErrorCode.INVALID_CREDENTIALS, "Current password is incorrect");
+        if (user.getPasswordHash() != null) {
+            if (currentPassword == null || !passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+                throw new PulseGuardException(ErrorCode.INVALID_CREDENTIALS, "Current password is incorrect");
+            }
+        } else if (confirmEmail == null || !confirmEmail.trim().equalsIgnoreCase(user.getEmail())) {
+            throw new PulseGuardException(ErrorCode.VALIDATION_FAILED, "Enter your account email to confirm deletion");
         }
         refreshSessionRepository.revokeAllActiveForUser(userId, Instant.now());
         userRepository.delete(user);
