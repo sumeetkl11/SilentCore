@@ -12,6 +12,7 @@ services:
       - .env
     environment:
       JAVA_TOOL_OPTIONS: "-Xmx512m -Xms256m -XX:MaxMetaspaceSize=160m -XX:+UseG1GC"
+      PULSEGUARD_FORWARD_HEADERS_STRATEGY: "native"
     volumes:
       - ./certs:/app/certs:ro
     healthcheck:
