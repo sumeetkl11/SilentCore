@@ -62,6 +62,9 @@ public class CheckResultEntity {
     @Column(name = "checked_at", nullable = false)
     private Instant checkedAt;
 
+    @Column(name = "probe_region", nullable = false, length = 32)
+    private String probeRegion = "PRIMARY";
+
     protected CheckResultEntity() {
     }
 
@@ -112,6 +115,14 @@ public class CheckResultEntity {
 
     public Instant getCheckedAt() {
         return checkedAt;
+    }
+
+    public String getProbeRegion() {
+        return probeRegion;
+    }
+
+    public void setProbeRegion(String probeRegion) {
+        this.probeRegion = (probeRegion == null || probeRegion.isBlank()) ? "PRIMARY" : probeRegion.trim();
     }
 
     public void updateDriftSeverity(DriftSeverity driftSeverity) {
