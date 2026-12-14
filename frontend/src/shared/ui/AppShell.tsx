@@ -1,12 +1,16 @@
 import { Suspense, useEffect, useState } from "react";
-import { Activity, AlertTriangle, Bell, Cpu, FlaskConical, LogOut, Menu, PauseCircle, PlayCircle, X } from "lucide-react";
+import { Activity, AlertTriangle, Bell, FlaskConical, LogOut, Menu, PauseCircle, PlayCircle, Settings, Sparkles, X } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { apiRequest } from "../api/apiClient";
 import { queryKeys } from "../api/queryKeys";
 import type { SchedulerStatusDto } from "../api/types";
 import { useAuthStore } from "../store/authStore";
+import { useWorkspaceStore } from "../store/workspaceStore";
 import { useUiStore } from "../store/uiStore";
+import { WorkspaceSwitcher } from "../../features/workspaces/WorkspaceSwitcher";
+import { useRealtimeEvents } from "../realtime/useRealtimeEvents";
+import { CommandPalette } from "./CommandPalette";
 import { GlobalFooter } from "./GlobalFooter";
 import { OfflineBanner } from "./OfflineBanner";
 import { SkeletonCard } from "./SkeletonCard";
@@ -17,7 +21,8 @@ const NAV_ITEMS = [
   { to: "/incidents", label: "Incidents", Icon: AlertTriangle },
   { to: "/alerts", label: "Alert channels", Icon: Bell },
   { to: "/chaos", label: "Chaos simulator", Icon: FlaskConical },
-  { to: "/ai-usage", label: "AI usage", Icon: Cpu },
+  { to: "/assistant", label: "AI assistant", Icon: Sparkles },
+  { to: "/settings", label: "Settings", Icon: Settings },
 ] as const;
 
 const TOAST_TONE = {
@@ -30,12 +35,13 @@ export function AppShell() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
-  const refreshToken = useAuthStore((s) => s.refreshToken);
   const clearSession = useAuthStore((s) => s.clearSession);
+  const clearWorkspace = useWorkspaceStore((s) => s.clearWorkspace);
   const toasts = useUiStore((s) => s.toasts);
   const pushToast = useUiStore((s) => s.pushToast);
   const dismissToast = useUiStore((s) => s.dismissToast);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  useRealtimeEvents();
 
   const schedulerQuery = useQuery({
     queryKey: queryKeys.scheduler.status,
@@ -62,13 +68,12 @@ export function AppShell() {
 
   const handleSignOut = async () => {
     try {
-      if (refreshToken) {
-        await apiRequest<void>("/api/v1/auth/logout", { method: "POST", body: { refreshToken }, skipAuth: true });
-      }
+      await apiRequest<void>("/api/v1/auth/logout", { method: "POST", skipAuth: true });
     } catch {
       // Best-effort revocation; clear local session regardless.
     } finally {
       clearSession();
+      clearWorkspace();
       queryClient.clear();
       navigate("/login", { replace: true });
     }
@@ -88,6 +93,7 @@ export function AppShell() {
             <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>
+        <WorkspaceSwitcher />
         <nav aria-label="Primary" className="space-y-1">
           {NAV_ITEMS.map(({ to, label, Icon }) => (
             <NavLink
@@ -148,6 +154,7 @@ export function AppShell() {
             {schedulerQuery.data?.activeMonitors !== undefined ? (
               <span className="tabular-nums hidden text-xs text-[var(--pg-text-muted)] sm:inline">{schedulerQuery.data.activeMonitors} active monitors</span>
             ) : null}
+            <CommandPalette />
             <ThemeToggle />
             <button
               type="button"
