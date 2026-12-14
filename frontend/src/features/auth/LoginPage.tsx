@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Activity, AlertCircle, Eye, EyeOff } from "lucide-react";
-import { useMutation } from "@tanstack/react-query";
-import { Link, Navigate, useLocation, useNavigate } from "react-router";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 import { ApiError, apiRequest } from "../../shared/api/apiClient";
 import type { AuthSessionDto } from "../../shared/api/types";
 import { useAuthStore } from "../../shared/store/authStore";
@@ -10,16 +10,31 @@ interface LocationState {
   from?: { pathname?: string; search?: string };
 }
 
+const OAUTH_ERRORS: Record<string, string> = {
+  email_unverified: "Your OAuth provider account must have a primary verified email.",
+  oauth_failed: "Social sign-in could not be completed. Please try again.",
+  session_failed: "Could not restore OAuth session. Please sign in again.",
+};
+
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const accessToken = useAuthStore((s) => s.accessToken);
-  const refreshToken = useAuthStore((s) => s.refreshToken);
   const setSession = useAuthStore((s) => s.setSession);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+
+  const providersQuery = useQuery({
+    queryKey: ["auth", "oauth2", "providers"],
+    queryFn: () => apiRequest<{ google: boolean; github: boolean }>("/api/v1/auth/oauth2/providers", { skipAuth: true }),
+    staleTime: 300_000,
+    retry: false,
+  });
+
+  const oauthError = OAUTH_ERRORS[searchParams.get("oauthError") ?? ""] ?? null;
 
   const from = (location.state as LocationState | null)?.from;
   const redirectTo = from?.pathname ? `${from.pathname}${from.search ?? ""}` : "/monitors";
@@ -37,7 +52,7 @@ export function LoginPage() {
     },
   });
 
-  if (accessToken || refreshToken) {
+  if (accessToken) {
     return <Navigate to={redirectTo} replace />;
   }
 
@@ -48,7 +63,7 @@ export function LoginPage() {
       ? loginMutation.error.message
       : apiErr && Object.keys(fieldErrors).length > 0
         ? apiErr.problem?.detail
-        : null;
+        : oauthError;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -111,12 +126,17 @@ export function LoginPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label
-              htmlFor="login-password"
-              className="block text-sm font-medium text-[var(--pg-text)]"
-            >
-              Password
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="login-password"
+                className="block text-sm font-medium text-[var(--pg-text)]"
+              >
+                Password
+              </label>
+              <Link to="/forgot-password" className="text-xs font-medium text-[var(--pg-accent)] hover:underline">
+                Forgot password?
+              </Link>
+            </div>
             <div className="relative">
               <input
                 id="login-password"
@@ -160,6 +180,27 @@ export function LoginPage() {
             {loginMutation.isPending ? "Signing in..." : "Sign in"}
           </button>
         </form>
+
+        {providersQuery.data?.google || providersQuery.data?.github ? (
+          <div className="mt-4 space-y-2 border-t border-[var(--pg-hairline)] pt-4">
+            {providersQuery.data.google ? (
+              <a
+                href="/api/v1/auth/oauth2/authorization/google"
+                className="flex min-h-10 w-full items-center justify-center rounded-lg border border-[var(--pg-border-strong)] bg-[var(--pg-raised)] px-4 text-sm font-medium text-[var(--pg-text)] hover:border-[var(--pg-accent)]"
+              >
+                Continue with Google
+              </a>
+            ) : null}
+            {providersQuery.data.github ? (
+              <a
+                href="/api/v1/auth/oauth2/authorization/github"
+                className="flex min-h-10 w-full items-center justify-center rounded-lg border border-[var(--pg-border-strong)] bg-[var(--pg-raised)] px-4 text-sm font-medium text-[var(--pg-text)] hover:border-[var(--pg-accent)]"
+              >
+                Continue with GitHub
+              </a>
+            ) : null}
+          </div>
+        ) : null}
 
         <p className="mt-5 text-center text-sm text-[var(--pg-text-secondary)]">
           New to PulseGuard?{" "}
