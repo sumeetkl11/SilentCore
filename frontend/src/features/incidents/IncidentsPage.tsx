@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { AlertCircle, RefreshCw } from "lucide-react";
+import { AlertCircle, Download, RefreshCw } from "lucide-react";
 import { Link } from "react-router";
-import type { IncidentKind, IncidentStatus } from "../../shared/api/types";
+import type { IncidentKind, IncidentStatus, IncidentSummaryDto } from "../../shared/api/types";
 import { EmptyState } from "../../shared/ui/EmptyState";
 import { SeverityBadge } from "../../shared/ui/SeverityBadge";
+import { SkeletonCard } from "../../shared/ui/SkeletonCard";
 import { StatCard } from "../../shared/ui/StatCard";
+import { exportCsv, exportJson, type CsvColumn } from "../../shared/utils/exportData";
 import { useIncidents } from "./useIncidents";
 
 const STATUS_OPTIONS: Array<{ value: IncidentStatus | ""; label: string }> = [
@@ -33,6 +35,18 @@ const STATUS_BADGE: Record<IncidentStatus, { label: string; className: string }>
   RESOLVED: { label: "Resolved", className: "border-emerald-500/30 bg-emerald-500/10 text-[var(--pg-ok)]" },
 };
 
+const INCIDENT_CSV_COLUMNS: ReadonlyArray<CsvColumn<IncidentSummaryDto>> = [
+  { key: "id", header: "ID" },
+  { key: "monitorId", header: "Monitor ID" },
+  { key: "monitorName", header: "Monitor" },
+  { key: "kind", header: "Kind" },
+  { key: "severity", header: "Severity" },
+  { key: "status", header: "Status" },
+  { key: "summary", header: "Summary" },
+  { key: "openedAt", header: "Opened At" },
+  { key: "resolvedAt", header: "Resolved At" },
+];
+
 const formatTime = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
 
@@ -57,15 +71,35 @@ export function IncidentsPage() {
             Track downtime transitions, structural schema drift, and SSL expiry alerts.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => void refetch()}
-          disabled={isFetching}
-          className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-[var(--pg-hairline)] bg-[var(--pg-raised)] px-3 text-sm font-medium text-[var(--pg-text)] hover:border-[var(--pg-border-strong)] disabled:opacity-50"
-        >
-          <RefreshCw className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`} strokeWidth={1.5} aria-hidden="true" />
-          <span>Refresh</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={incidents.length === 0}
+            onClick={() => exportCsv(incidents, INCIDENT_CSV_COLUMNS, "pulseguard-incidents")}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[var(--pg-hairline)] bg-[var(--pg-card)] px-3 text-xs font-medium hover:border-[var(--pg-border-strong)] disabled:opacity-45"
+          >
+            <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+            <span>Export CSV</span>
+          </button>
+          <button
+            type="button"
+            disabled={incidents.length === 0}
+            onClick={() => exportJson(incidents, "pulseguard-incidents")}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[var(--pg-hairline)] bg-[var(--pg-card)] px-3 text-xs font-medium hover:border-[var(--pg-border-strong)] disabled:opacity-45"
+          >
+            <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+            <span>Export JSON</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            disabled={isFetching}
+            className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-[var(--pg-hairline)] bg-[var(--pg-raised)] px-3 text-sm font-medium text-[var(--pg-text)] hover:border-[var(--pg-border-strong)] disabled:opacity-50"
+          >
+            <RefreshCw className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`} strokeWidth={1.5} aria-hidden="true" />
+            <span>Refresh</span>
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -103,9 +137,7 @@ export function IncidentsPage() {
       </div>
 
       {isLoading ? (
-        <div className="rounded-xl border border-[var(--pg-hairline)] bg-[var(--pg-card)] p-6 text-sm text-[var(--pg-text-secondary)]">
-          Loading incidents...
-        </div>
+        <SkeletonCard count={3} label="Loading incidents..." />
       ) : isError ? (
         <div role="alert" className="flex items-center justify-between gap-4 rounded-xl border border-red-500/35 bg-red-500/10 p-4 text-sm text-[var(--pg-danger)]">
           <span className="flex items-center gap-2">

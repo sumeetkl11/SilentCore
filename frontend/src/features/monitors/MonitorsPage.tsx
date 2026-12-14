@@ -1,21 +1,17 @@
 import { useMemo, useState } from "react";
-import { Pause, Play, Plus, RefreshCw, Search, Trash2, Zap } from "lucide-react";
+import { Download, Pause, Play, Plus, RefreshCw, Search, Trash2, Zap } from "lucide-react";
 import { Link } from "react-router";
 import type { HealthState, MonitorSummaryDto, PresetMode } from "../../shared/api/types";
 import { useUiStore } from "../../shared/store/uiStore";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { EmptyState } from "../../shared/ui/EmptyState";
 import { SeverityBadge } from "../../shared/ui/SeverityBadge";
+import { SkeletonCard } from "../../shared/ui/SkeletonCard";
 import { StatCard } from "../../shared/ui/StatCard";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
+import { exportCsv, exportJson, type CsvColumn } from "../../shared/utils/exportData";
 import { MonitorFormModal } from "./MonitorFormModal";
-import {
-  formatInterval,
-  useCheckNow,
-  useDeleteMonitor,
-  useMonitorsList,
-  useUpdateMonitor,
-} from "./useMonitors";
+import { formatInterval, useCheckNow, useDeleteMonitor, useMonitorsList, useUpdateMonitor } from "./useMonitors";
 
 const HEALTH_STATES: Array<{ value: HealthState | ""; label: string }> = [
   { value: "", label: "All states" },
@@ -25,6 +21,20 @@ const HEALTH_STATES: Array<{ value: HealthState | ""; label: string }> = [
   { value: "RECOVERED", label: "Recovered" },
   { value: "PAUSED", label: "Paused" },
   { value: "PENDING", label: "Pending" },
+];
+
+const MONITOR_CSV_COLUMNS: ReadonlyArray<CsvColumn<MonitorSummaryDto>> = [
+  { key: "id", header: "ID" },
+  { key: "name", header: "Name" },
+  { key: "httpMethod", header: "Method" },
+  { key: "targetUrl", header: "Target URL" },
+  { key: "presetMode", header: "Preset" },
+  { key: "intervalSeconds", header: "Interval (s)" },
+  { key: "healthState", header: "Health State" },
+  { key: "latestDriftSeverity", header: "Drift Severity" },
+  { key: "lastLatencyMs", header: "Last Latency (ms)" },
+  { key: "sslDaysRemaining", header: "TLS Days Remaining" },
+  { key: "paused", header: "Paused" },
 ];
 
 export function MonitorsPage() {
@@ -47,15 +57,11 @@ export function MonitorsPage() {
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return monitors;
-    return monitors.filter(
-      (m) => m.name.toLowerCase().includes(q) || m.targetUrl.toLowerCase().includes(q),
-    );
+    return monitors.filter((m) => m.name.toLowerCase().includes(q) || m.targetUrl.toLowerCase().includes(q));
   }, [monitors, searchQuery]);
 
   const healthyCount = monitors.filter((m) => m.healthState === "UP" || m.healthState === "RECOVERED").length;
-  const attentionCount = monitors.filter(
-    (m) => m.healthState === "DEGRADED" || m.healthState === "CONFIRMED_DOWN",
-  ).length;
+  const attentionCount = monitors.filter((m) => m.healthState === "DEGRADED" || m.healthState === "CONFIRMED_DOWN").length;
   const keepAliveCount = monitors.filter((m) => m.presetMode === "KEEP_ALIVE_10M").length;
 
   return (
@@ -67,14 +73,34 @@ export function MonitorsPage() {
             Endpoint uptime, 10-minute Keep-Alive pings, and silent schema drift tracking.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setCreateMonitorOpen(true)}
-          className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-[var(--pg-accent)] px-4 text-sm font-medium text-[var(--pg-accent-ink)] hover:opacity-90"
-        >
-          <Plus className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-          <span>New monitor</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={filtered.length === 0}
+            onClick={() => exportCsv(filtered, MONITOR_CSV_COLUMNS, "pulseguard-monitors")}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[var(--pg-hairline)] bg-[var(--pg-card)] px-3 text-xs font-medium hover:border-[var(--pg-border-strong)] disabled:opacity-45"
+          >
+            <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+            <span>Export CSV</span>
+          </button>
+          <button
+            type="button"
+            disabled={filtered.length === 0}
+            onClick={() => exportJson(filtered, "pulseguard-monitors")}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[var(--pg-hairline)] bg-[var(--pg-card)] px-3 text-xs font-medium hover:border-[var(--pg-border-strong)] disabled:opacity-45"
+          >
+            <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+            <span>Export JSON</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setCreateMonitorOpen(true)}
+            className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-[var(--pg-accent)] px-4 text-sm font-medium text-[var(--pg-accent-ink)] hover:opacity-90"
+          >
+            <Plus className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+            <span>New monitor</span>
+          </button>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -119,9 +145,7 @@ export function MonitorsPage() {
       </search>
 
       {monitorsQuery.isLoading ? (
-        <div className="rounded-xl border border-[var(--pg-hairline)] bg-[var(--pg-card)] p-6 text-sm text-[var(--pg-text-secondary)]">
-          Loading monitors...
-        </div>
+        <SkeletonCard count={3} label="Loading monitors..." />
       ) : monitorsQuery.isError ? (
         <div role="alert" className="rounded-xl border border-red-500/35 bg-red-500/10 p-4 text-sm text-[var(--pg-danger)]">
           {monitorsQuery.error instanceof Error ? monitorsQuery.error.message : "Failed to load monitors"}
@@ -144,76 +168,46 @@ export function MonitorsPage() {
           <table className="w-full border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-[var(--pg-hairline)] text-xs font-medium text-[var(--pg-text-secondary)]">
-                <th className="px-4 py-3">Monitor</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Schedule</th>
-                <th className="px-4 py-3">Latency</th>
-                <th className="px-4 py-3">TLS</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th scope="col" className="px-4 py-3">Monitor</th>
+                <th scope="col" className="px-4 py-3">Status</th>
+                <th scope="col" className="px-4 py-3">Schedule</th>
+                <th scope="col" className="px-4 py-3">Latency</th>
+                <th scope="col" className="px-4 py-3">TLS</th>
+                <th scope="col" className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--pg-hairline)]">
               {filtered.map((m) => (
                 <tr key={m.id} className="hover:bg-[var(--pg-raised)]/40">
                   <td className="px-4 py-3">
-                    <Link to={`/monitors/${m.id}`} className="font-medium text-[var(--pg-text)] hover:text-[var(--pg-accent)]">
-                      {m.name}
-                    </Link>
-                    <p className="max-w-[320px] truncate font-mono text-xs text-[var(--pg-text-muted)]">
-                      {m.httpMethod} {m.targetUrl}
-                    </p>
+                    <Link to={`/monitors/${m.id}`} className="font-medium text-[var(--pg-text)] hover:text-[var(--pg-accent)]">{m.name}</Link>
+                    <p className="max-w-[320px] truncate font-mono text-xs text-[var(--pg-text-muted)]">{m.httpMethod} {m.targetUrl}</p>
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <StatusBadge state={m.healthState} />
-                      {m.latestDriftSeverity && m.latestDriftSeverity !== "NONE" ? (
-                        <SeverityBadge severity={m.latestDriftSeverity} />
-                      ) : null}
+                      {m.latestDriftSeverity && m.latestDriftSeverity !== "NONE" ? <SeverityBadge severity={m.latestDriftSeverity} /> : null}
                     </div>
                   </td>
                   <td className="tabular-nums px-4 py-3 text-xs text-[var(--pg-text-secondary)]">
                     <span className="inline-flex items-center gap-1">
-                      {m.presetMode === "KEEP_ALIVE_10M" ? (
-                        <Zap className="h-3.5 w-3.5 text-[var(--pg-accent)]" strokeWidth={1.5} aria-hidden="true" />
-                      ) : null}
+                      {m.presetMode === "KEEP_ALIVE_10M" ? <Zap className="h-3.5 w-3.5 text-[var(--pg-accent)]" strokeWidth={1.5} aria-hidden="true" /> : null}
                       <span>{formatInterval(m.intervalSeconds, m.presetMode)}</span>
                     </span>
                   </td>
-                  <td className="tabular-nums px-4 py-3 text-xs text-[var(--pg-text-secondary)]">
-                    {m.lastLatencyMs != null ? `${m.lastLatencyMs} ms` : "—"}
-                  </td>
+                  <td className="tabular-nums px-4 py-3 text-xs text-[var(--pg-text-secondary)]">{m.lastLatencyMs != null ? `${m.lastLatencyMs} ms` : "—"}</td>
                   <td className={`tabular-nums px-4 py-3 text-xs ${m.sslDaysRemaining !== null && m.sslDaysRemaining <= 14 ? "text-[var(--pg-warn)]" : "text-[var(--pg-text-secondary)]"}`}>
                     {m.sslDaysRemaining !== null ? `${m.sslDaysRemaining}d` : "—"}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-1">
-                      <button
-                        type="button"
-                        disabled={checkNow.isPending}
-                        onClick={() => checkNow.mutate(m.id)}
-                        title="Check now"
-                        aria-label={`Check ${m.name} now`}
-                        className="rounded-lg p-2 text-[var(--pg-text-secondary)] hover:bg-[var(--pg-raised)] hover:text-[var(--pg-text)] disabled:opacity-50"
-                      >
+                      <button type="button" disabled={checkNow.isPending} onClick={() => checkNow.mutate(m.id)} aria-label={`Check ${m.name} now`} className="rounded-lg p-2 text-[var(--pg-text-secondary)] hover:bg-[var(--pg-raised)] hover:text-[var(--pg-text)] disabled:opacity-50">
                         <RefreshCw className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                       </button>
-                      <button
-                        type="button"
-                        disabled={updateMonitor.isPending}
-                        onClick={() => updateMonitor.mutate({ id: m.id, payload: { paused: !m.paused } })}
-                        title={m.paused ? "Resume" : "Pause"}
-                        aria-label={m.paused ? `Resume ${m.name}` : `Pause ${m.name}`}
-                        className="rounded-lg p-2 text-[var(--pg-text-secondary)] hover:bg-[var(--pg-raised)] hover:text-[var(--pg-text)] disabled:opacity-50"
-                      >
+                      <button type="button" disabled={updateMonitor.isPending} onClick={() => updateMonitor.mutate({ id: m.id, payload: { paused: !m.paused } })} aria-label={m.paused ? `Resume ${m.name}` : `Pause ${m.name}`} className="rounded-lg p-2 text-[var(--pg-text-secondary)] hover:bg-[var(--pg-raised)] hover:text-[var(--pg-text)] disabled:opacity-50">
                         {m.paused ? <Play className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" /> : <Pause className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeleteTarget(m)}
-                        title="Delete monitor"
-                        aria-label={`Delete ${m.name}`}
-                        className="rounded-lg p-2 text-[var(--pg-text-secondary)] hover:bg-[var(--pg-raised)] hover:text-[var(--pg-danger)]"
-                      >
+                      <button type="button" onClick={() => setDeleteTarget(m)} aria-label={`Delete ${m.name}`} className="rounded-lg p-2 text-[var(--pg-text-secondary)] hover:bg-[var(--pg-raised)] hover:text-[var(--pg-danger)]">
                         <Trash2 className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                       </button>
                     </div>
@@ -226,7 +220,6 @@ export function MonitorsPage() {
       )}
 
       <MonitorFormModal open={createMonitorOpen} onClose={() => setCreateMonitorOpen(false)} />
-
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         title="Delete monitor"
