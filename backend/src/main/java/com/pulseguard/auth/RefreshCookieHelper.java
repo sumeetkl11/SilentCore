@@ -95,14 +95,6 @@ public class RefreshCookieHelper {
     }
 
     private static String extractClientIp(HttpServletRequest request) {
-        String xff = request.getHeader("X-Forwarded-For");
-        if (xff != null && !xff.isBlank()) {
-            int comma = xff.indexOf(',');
-            String first = (comma >= 0 ? xff.substring(0, comma) : xff).trim();
-            if (!first.isEmpty()) {
-                return first;
-            }
-        }
         String remote = request.getRemoteAddr();
         return (remote == null || remote.isBlank()) ? null : remote.trim();
     }
