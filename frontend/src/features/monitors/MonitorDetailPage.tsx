@@ -6,7 +6,9 @@ import { EmptyState } from "../../shared/ui/EmptyState";
 import { SeverityBadge } from "../../shared/ui/SeverityBadge";
 import { StatCard } from "../../shared/ui/StatCard";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
+import type { JourneyStepDto } from "../../shared/api/waveDTypes";
 import { MonitorFormModal } from "./MonitorFormModal";
+import { MonitorSlaAndJourneyPanel } from "./MonitorSlaAndJourneyPanel";
 import {
   formatInterval,
   formatTimestamp,
@@ -197,6 +199,14 @@ export function MonitorDetailPage() {
           )}
         </div>
       </div>
+
+      <MonitorSlaAndJourneyPanel
+        monitorId={monitor.id}
+        sslDaysRemaining={monitor.sslDaysRemaining}
+        sslIssuer={(monitor as typeof monitor & { sslIssuer?: string | null }).sslIssuer}
+        sslExpiresAt={(monitor as typeof monitor & { sslExpiresAt?: string | null }).sslExpiresAt}
+        initialSteps={(monitor as typeof monitor & { journeySteps?: JourneyStepDto[] }).journeySteps ?? []}
+      />
 
       <MonitorFormModal open={editOpen} monitor={monitor} onClose={() => setEditOpen(false)} />
 
