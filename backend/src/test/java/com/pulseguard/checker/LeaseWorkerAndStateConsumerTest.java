@@ -124,7 +124,7 @@ class LeaseWorkerAndStateConsumerTest {
                 new ProbeOutcome(CheckOutcome.SUCCESS, 200, 40, 50, null, null, false, Instant.now()));
         MonitorEntity pausedCandidate = createMonitor(HealthState.PENDING, Instant.now().minusSeconds(5), null);
         StaticListableBeanFactory bf = new StaticListableBeanFactory();
-        bf.addBean("pauseProbe", (LeaseWorker.SchedulerPauseProbe) uid -> false);
+        bf.addBean("pauseProbe", (LeaseWorker.SchedulerPauseProbe) (wsId, uid) -> false);
         LeaseWorker pausedWorker = new LeaseWorker(monitorRepository, transactionTemplate, safeHttpProber,
                 cryptoService, schemaInferer, telemetryMeters, stateMachineConsumer,
                 kafkaProvider, bf.getBeanProvider(LeaseWorker.SchedulerPauseProbe.class), jsonMapper);
