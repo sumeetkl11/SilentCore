@@ -21,16 +21,18 @@ public class ResendEmailClient {
 
     private final Resend resend;
     private final String fromEmail;
+    private final String appBaseUrl;
     private final EmailTemplateRenderer templateRenderer;
 
     @Autowired
     public ResendEmailClient(
             @Value("${pulseguard.resend.api-key:}") String apiKey,
             @Value("${pulseguard.resend.from-email:onboarding@resend.dev}") String fromEmail,
-            @Value("${pulseguard.app.base-url:https://app.pulseguard.dev}") String appBaseUrl,
+            @Value("${pulseguard.app.base-url:http://localhost:5173}") String appBaseUrl,
             ObjectProvider<Resend> resendProvider,
             EmailTemplateRenderer templateRenderer) {
         this.fromEmail = (fromEmail == null || fromEmail.isBlank()) ? "onboarding@resend.dev" : fromEmail.trim();
+        this.appBaseUrl = normalizeBaseUrl(appBaseUrl);
         this.templateRenderer = templateRenderer;
         Resend provided = resendProvider != null ? resendProvider.getIfAvailable() : null;
         if (provided != null) {
@@ -57,9 +59,7 @@ public class ResendEmailClient {
             return new DispatchResult(DeliveryStatus.FAILED, "Resend API key is not configured");
         }
         String subject = "[PulseGuard " + alert.severity() + "] " + alert.monitorName() + " - " + alert.kind();
-        String manageAlertsUrl = alert.incidentUrl() != null && !alert.incidentUrl().isBlank()
-                ? alert.incidentUrl().replace("/incidents/", "/settings/alerts")
-                : "https://app.pulseguard.dev/settings/alerts";
+        String manageAlertsUrl = appBaseUrl + "/alerts";
 
         String html = templateRenderer.renderHtml(alert, manageAlertsUrl);
 
@@ -105,6 +105,14 @@ public class ResendEmailClient {
             return new DispatchResult(DeliveryStatus.CIRCUIT_OPEN, "Resend circuit breaker is open");
         }
         return new DispatchResult(DeliveryStatus.FAILED, truncate(throwable.getMessage(), 450));
+    }
+
+    private static String normalizeBaseUrl(String raw) {
+        String trimmed = (raw == null || raw.isBlank()) ? "http://localhost:5173" : raw.trim();
+        while (trimmed.endsWith("/")) {
+            trimmed = trimmed.substring(0, trimmed.length() - 1);
+        }
+        return trimmed;
     }
 
     private static String truncate(String s, int max) {

@@ -49,6 +49,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @TestPropertySource(properties = {
         "pulseguard.resend.api-key=re_test_dummy_key",
         "pulseguard.resend.from-email=alerts@pulseguard.dev",
+        "pulseguard.app.base-url=https://status.custom-domain.example/",
         "pulseguard.jwt.secret=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 })
 class AlertCooldownAndCircuitTest {
@@ -163,7 +164,12 @@ class AlertCooldownAndCircuitTest {
         alertConsumer.onStateAlert(jsonMapper.writeValueAsString(alertEvent));
         alertConsumer.onStateAlert(jsonMapper.writeValueAsString(alertEvent));
 
-        verify(mockEmails, times(1)).send(any(CreateEmailOptions.class));
+        org.mockito.ArgumentCaptor<CreateEmailOptions> emailCaptor = org.mockito.ArgumentCaptor.forClass(CreateEmailOptions.class);
+        verify(mockEmails, times(1)).send(emailCaptor.capture());
+        CreateEmailOptions sentEmail = emailCaptor.getValue();
+        assertThat(sentEmail.getHtml()).contains("https://status.custom-domain.example/incidents/" + incident.getId());
+        assertThat(sentEmail.getHtml()).doesNotContain("https://app.pulseguard.dev");
+        assertThat(sentEmail.getHeaders()).containsEntry("List-Unsubscribe", "<https://status.custom-domain.example/alerts>");
         verify(webhookRestClient, times(1)).post();
         assertThat(deliveryRepository.findByIncidentIdOrderByAttemptedAtDesc(incident.getId()))
                 .extracting(AlertDeliveryEntity::getDeliveryStatus)
