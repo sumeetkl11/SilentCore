@@ -16,6 +16,7 @@ public class PulseGuardException extends RuntimeException {
         AI_DISABLED(HttpStatus.SERVICE_UNAVAILABLE, "AI analysis unavailable"),
         VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "Validation failed"),
         CONFLICT(HttpStatus.CONFLICT, "Resource conflict"),
+        ACCESS_DENIED(HttpStatus.FORBIDDEN, "Access denied"),
         RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "Rate limit exceeded");
 
         private final HttpStatus status;
