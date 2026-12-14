@@ -25,17 +25,13 @@ public final class AuthDtos {
     ) {
     }
 
-    public record RefreshRequest(@NotBlank String refreshToken) {
-    }
-
-    public record LogoutRequest(@NotBlank String refreshToken) {
-    }
-
     public record UserDto(
             UUID id,
             String email,
             String displayName,
             int monitorQuota,
+            boolean emailVerified,
+            String oauthProvider,
             Instant createdAt
     ) {
         public static UserDto from(UserEntity entity) {
@@ -44,6 +40,8 @@ public final class AuthDtos {
                     entity.getEmail(),
                     entity.getDisplayName(),
                     entity.getMonitorQuota(),
+                    entity.getEmailVerifiedAt() != null,
+                    entity.getOauthProvider(),
                     entity.getCreatedAt()
             );
         }
@@ -51,7 +49,6 @@ public final class AuthDtos {
 
     public record AuthSessionDto(
             String accessToken,
-            String refreshToken,
             long expiresInSeconds,
             UserDto user
     ) {
@@ -59,8 +56,52 @@ public final class AuthDtos {
 
     public record RefreshResponseDto(
             String accessToken,
-            String refreshToken,
             long expiresInSeconds
     ) {
+    }
+
+    public record SessionDto(
+            UUID id,
+            String userAgent,
+            String ipSummary,
+            Instant createdAt,
+            Instant lastUsedAt,
+            Instant expiresAt,
+            boolean current
+    ) {
+    }
+
+    public record DeleteAccountRequest(
+            @NotBlank @Size(min = 1, max = 72) String currentPassword
+    ) {
+    }
+
+    public record ForgotPasswordRequest(
+            @NotBlank @Email @Size(min = 5, max = 254) String email
+    ) {
+    }
+
+    public record ResetPasswordRequest(
+            @NotBlank @Size(min = 16, max = 256) String token,
+            @NotBlank @Size(min = 8, max = 72) String newPassword
+    ) {
+    }
+
+    public record VerifyEmailRequest(
+            @NotBlank @Size(min = 16, max = 256) String token
+    ) {
+    }
+
+    public record RecoveryCodeDto(String recoveryCode) {
+    }
+
+    public record RecoveryResetRequest(
+            @NotBlank @Email @Size(min = 5, max = 254) String email,
+            @NotBlank @Size(min = 8, max = 64) String recoveryCode,
+            @NotBlank @Size(min = 8, max = 72) String newPassword
+    ) {
+    }
+
+    public record OAuthProvidersDto(boolean google, boolean github) {
     }
 }
