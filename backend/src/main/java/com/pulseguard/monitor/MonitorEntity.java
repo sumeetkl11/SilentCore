@@ -32,12 +32,25 @@ public class MonitorEntity {
         UP, DEGRADED, CONFIRMED_DOWN, RECOVERED, PAUSED, PENDING
     }
 
+    public record JourneyStep(
+            String name, String targetUrl, String httpMethod, String requestBody, Integer expectedStatus) {
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
+
+    @Column(name = "workspace_id")
+    private UUID workspaceId;
+
+    @Column(name = "group_id")
+    private UUID groupId;
+
+    @Column(name = "role_label", length = 40)
+    private String roleLabel;
 
     @Column(nullable = false, length = 120)
     private String name;
@@ -84,6 +97,16 @@ public class MonitorEntity {
 
     @Column(name = "ssl_days_remaining")
     private Integer sslDaysRemaining;
+
+    @Column(name = "ssl_issuer", length = 160)
+    private String sslIssuer;
+
+    @Column(name = "ssl_expires_at")
+    private Instant sslExpiresAt;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "journey_steps_json")
+    private List<JourneyStep> journeySteps;
 
     @Column(nullable = false)
     private boolean paused;
@@ -143,6 +166,9 @@ public class MonitorEntity {
 
     public UUID getId() { return id; }
     public UUID getUserId() { return userId; }
+    public UUID getWorkspaceId() { return workspaceId; }
+    public UUID getGroupId() { return groupId; }
+    public String getRoleLabel() { return roleLabel; }
     public String getName() { return name; }
     public String getTargetUrl() { return targetUrl; }
     public HttpMethod getHttpMethod() { return httpMethod; }
@@ -157,12 +183,18 @@ public class MonitorEntity {
     public HealthState getHealthState() { return healthState; }
     public int getConsecutiveFailures() { return consecutiveFailures; }
     public Integer getSslDaysRemaining() { return sslDaysRemaining; }
+    public String getSslIssuer() { return sslIssuer; }
+    public Instant getSslExpiresAt() { return sslExpiresAt; }
+    public List<JourneyStep> getJourneySteps() { return journeySteps == null ? List.of() : List.copyOf(journeySteps); }
     public boolean isPaused() { return paused; }
     public Instant getNextCheckAt() { return nextCheckAt; }
     public Instant getLeaseUntil() { return leaseUntil; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 
+    public void setWorkspaceId(UUID workspaceId) { this.workspaceId = workspaceId; }
+    public void setGroupId(UUID groupId) { this.groupId = groupId; }
+    public void setRoleLabel(String roleLabel) { this.roleLabel = roleLabel; }
     public void setName(String name) { this.name = name; }
     public void setTargetUrl(String targetUrl) { this.targetUrl = targetUrl; }
     public void setHttpMethod(HttpMethod httpMethod) { this.httpMethod = httpMethod; }
@@ -183,6 +215,11 @@ public class MonitorEntity {
     public void setHealthState(HealthState healthState) { this.healthState = healthState; }
     public void setConsecutiveFailures(int consecutiveFailures) { this.consecutiveFailures = consecutiveFailures; }
     public void setSslDaysRemaining(Integer sslDaysRemaining) { this.sslDaysRemaining = sslDaysRemaining; }
+    public void setSslIssuer(String sslIssuer) { this.sslIssuer = sslIssuer; }
+    public void setSslExpiresAt(Instant sslExpiresAt) { this.sslExpiresAt = sslExpiresAt; }
+    public void setJourneySteps(List<JourneyStep> journeySteps) {
+        this.journeySteps = (journeySteps == null || journeySteps.isEmpty()) ? null : new ArrayList<>(journeySteps);
+    }
     public void setPaused(boolean paused) { this.paused = paused; }
     public void setNextCheckAt(Instant nextCheckAt) { this.nextCheckAt = nextCheckAt; }
     public void setLeaseUntil(Instant leaseUntil) { this.leaseUntil = leaseUntil; }

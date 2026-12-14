@@ -15,9 +15,17 @@ public interface MonitorRepository extends JpaRepository<MonitorEntity, UUID> {
 
     long countByUserIdAndPausedFalse(UUID userId);
 
+    long countByWorkspaceId(UUID workspaceId);
+
+    long countByWorkspaceIdAndPausedFalse(UUID workspaceId);
+
     List<MonitorEntity> findAllByUserIdOrderByCreatedAtDesc(UUID userId);
 
+    List<MonitorEntity> findAllByWorkspaceIdOrderByCreatedAtDesc(UUID workspaceId);
+
     Optional<MonitorEntity> findByIdAndUserId(UUID id, UUID userId);
+
+    Optional<MonitorEntity> findByIdAndWorkspaceId(UUID id, UUID workspaceId);
 
     @Query(value = """
             SELECT * FROM monitors
