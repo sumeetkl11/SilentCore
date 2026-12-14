@@ -1,10 +1,4 @@
-export type HealthState =
-  | "UP"
-  | "DEGRADED"
-  | "CONFIRMED_DOWN"
-  | "RECOVERED"
-  | "PAUSED"
-  | "PENDING";
+export type HealthState = "UP" | "DEGRADED" | "CONFIRMED_DOWN" | "RECOVERED" | "PAUSED" | "PENDING";
 
 export type DriftSeverity = "NONE" | "LEARNING" | "INFO" | "WARNING" | "BREAKING";
 
@@ -42,6 +36,7 @@ export interface UserDto {
   displayName: string;
   monitorQuota: number;
   emailVerified?: boolean;
+  hasPassword?: boolean;
   oauthProvider?: string | null;
   createdAt: string;
 }
