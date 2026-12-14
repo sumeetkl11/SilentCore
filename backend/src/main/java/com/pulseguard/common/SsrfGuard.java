@@ -12,6 +12,7 @@ import java.net.UnknownHostException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 @Component
 public class SsrfGuard {
@@ -26,6 +27,8 @@ public class SsrfGuard {
 
     private static final int MIN_URL_LENGTH = 10;
     private static final int MAX_URL_LENGTH = 2048;
+    private static final Pattern CHAOS_TARGET_PATH_PATTERN = Pattern.compile(
+            "\\A/api/v1/chaos/target(/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})?\\z");
 
     private final DnsResolver dnsResolver;
     private final boolean defaultAllowLocalChaosInDev;
@@ -98,7 +101,9 @@ public class SsrfGuard {
         boolean localHostName = "localhost".equalsIgnoreCase(host)
                 || "127.0.0.1".equals(host)
                 || "::1".equals(host);
-        if (!localHostName || !"/api/v1/chaos/target".equals(uri.getRawPath())) {
+        String rawPath = uri.getRawPath();
+        if (!localHostName || rawPath == null || rawPath.contains("..")
+                || !CHAOS_TARGET_PATH_PATTERN.matcher(rawPath).matches()) {
             return false;
         }
         if (uri.getRawQuery() != null || uri.getRawFragment() != null) {
