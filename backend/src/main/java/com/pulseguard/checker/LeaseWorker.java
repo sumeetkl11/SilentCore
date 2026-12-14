@@ -14,10 +14,12 @@ import com.pulseguard.drift.SchemaAstNode;
 import com.pulseguard.drift.SchemaInferer;
 import com.pulseguard.monitor.MonitorEntity;
 import com.pulseguard.monitor.MonitorEntity.HttpMethod;
+import com.pulseguard.monitor.MonitorEntity.JourneyStep;
 import com.pulseguard.monitor.MonitorRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -55,11 +57,12 @@ public class LeaseWorker {
 
     private record LeasedTask(
             UUID id, UUID userId, String targetUrl, HttpMethod httpMethod, String requestBody,
-            byte[] encryptedHeaders, int timeoutMs, int degradedLatencyMs, boolean driftDetectionEnabled) {
+            byte[] encryptedHeaders, int timeoutMs, int degradedLatencyMs, boolean driftDetectionEnabled,
+            List<JourneyStep> journeySteps) {
         static LeasedTask from(MonitorEntity m) {
             return new LeasedTask(m.getId(), m.getUserId(), m.getTargetUrl(), m.getHttpMethod(),
                     m.getRequestBody(), m.getEncryptedHeaders(), m.getTimeoutMs(),
-                    m.getDegradedLatencyMs(), m.isDriftDetectionEnabled());
+                    m.getDegradedLatencyMs(), m.isDriftDetectionEnabled(), m.getJourneySteps());
         }
     }
 
@@ -73,6 +76,8 @@ public class LeaseWorker {
     private final ObjectProvider<KafkaTemplate<String, String>> kafkaTemplateProvider;
     private final ObjectProvider<SchedulerPauseProbe> schedulerPauseProbeProvider;
     private final ObjectProvider<DriftCheckProbe> driftCheckProbeProvider;
+    private final ObjectProvider<JourneyStepRunner> journeyRunnerProvider;
+    private final String probeRegion;
     private final JsonMapper jsonMapper;
     private final Clock clock = Clock.systemUTC();
 
@@ -89,7 +94,7 @@ public class LeaseWorker {
             JsonMapper jsonMapper) {
         this(monitorRepository, transactionTemplate, safeHttpProber, cryptoService, schemaInferer,
                 telemetryMeters, stateMachineConsumer, kafkaTemplateProvider, schedulerPauseProbeProvider,
-                null, jsonMapper);
+                null, null, "PRIMARY", jsonMapper);
     }
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -104,6 +109,8 @@ public class LeaseWorker {
             ObjectProvider<KafkaTemplate<String, String>> kafkaTemplateProvider,
             ObjectProvider<SchedulerPauseProbe> schedulerPauseProbeProvider,
             ObjectProvider<DriftCheckProbe> driftCheckProbeProvider,
+            ObjectProvider<JourneyStepRunner> journeyRunnerProvider,
+            @Value("${pulseguard.checker.region:PRIMARY}") String probeRegion,
             JsonMapper jsonMapper) {
         this.monitorRepository = monitorRepository;
         this.transactionTemplate = transactionTemplate;
@@ -115,6 +122,8 @@ public class LeaseWorker {
         this.kafkaTemplateProvider = kafkaTemplateProvider;
         this.schedulerPauseProbeProvider = schedulerPauseProbeProvider;
         this.driftCheckProbeProvider = driftCheckProbeProvider;
+        this.journeyRunnerProvider = journeyRunnerProvider;
+        this.probeRegion = (probeRegion == null || probeRegion.isBlank()) ? "PRIMARY" : probeRegion.trim();
         this.jsonMapper = jsonMapper;
     }
 
@@ -137,8 +146,11 @@ public class LeaseWorker {
     }
 
     public CheckExecutionDto checkNow(UUID userId, UUID monitorId) {
-        MonitorEntity monitor = monitorRepository.findByIdAndUserId(monitorId, userId)
+        MonitorEntity monitor = monitorRepository.findById(monitorId)
                 .orElseThrow(() -> new PulseGuardException(ErrorCode.NOT_FOUND, "Monitor not found"));
+        if (monitor.getWorkspaceId() == null && !userId.equals(monitor.getUserId())) {
+            throw new PulseGuardException(ErrorCode.NOT_FOUND, "Monitor not found");
+        }
         CheckResultEvent event = probeAndRecord(LeasedTask.from(monitor));
         CheckExecutionDto execution = stateMachineConsumer.processCheckEvent(event);
         DriftCheckProbe driftProbe = driftCheckProbeProvider == null ? null : driftCheckProbeProvider.getIfAvailable();
@@ -193,6 +205,10 @@ public class LeaseWorker {
         ProbeOutcome outcome = safeHttpProber.probe(new ProbeRequest(
                 task.targetUrl(), task.httpMethod().name(), task.requestBody(),
                 headers, task.timeoutMs(), task.degradedLatencyMs(), task.driftDetectionEnabled()));
+        JourneyStepRunner jr = journeyRunnerProvider == null ? null : journeyRunnerProvider.getIfAvailable();
+        if (jr != null && task.journeySteps() != null && !task.journeySteps().isEmpty()) {
+            outcome = jr.executeRemainingSteps(safeHttpProber, outcome, task.journeySteps(), headers, task.timeoutMs(), task.degradedLatencyMs());
+        }
         telemetryMeters.recordCheck(outcome.outcome().name(), Duration.ofMillis(outcome.latencyMs()));
 
         SchemaAstNode inferredAst = (outcome.parsedJson() != null && task.driftDetectionEnabled())
@@ -202,7 +218,8 @@ public class LeaseWorker {
         return new CheckResultEvent(
                 UUID.randomUUID(), task.id(), task.userId(), outcome.checkedAt(),
                 outcome.statusCode(), outcome.latencyMs(), outcome.sslDaysRemaining(),
-                outcome.outcome(), outcome.errorCode(), inferredAst, outcome.nonJsonBody());
+                outcome.outcome(), outcome.errorCode(), inferredAst, outcome.nonJsonBody(),
+                outcome.sslIssuer(), outcome.sslExpiresAt(), probeRegion);
     }
 
     private void publishCheckResultFailOpen(CheckResultEvent event) {
