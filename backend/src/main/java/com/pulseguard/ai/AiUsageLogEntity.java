@@ -21,7 +21,8 @@ public class AiUsageLogEntity {
     public enum OperationType {
         DRIFT_EXPLAIN,
         INCIDENT_EMBED,
-        SIMILARITY_QUERY
+        SIMILARITY_QUERY,
+        ASSISTANT_CHAT
     }
 
     @Id
