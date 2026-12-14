@@ -1,6 +1,8 @@
 package com.pulseguard.monitor;
 
 import com.pulseguard.common.SecurityActor;
+import com.pulseguard.monitor.MonitorDtos.BatchCreateMonitorsRequest;
+import com.pulseguard.monitor.MonitorDtos.BatchCreateMonitorsResponse;
 import com.pulseguard.monitor.MonitorDtos.CreateMonitorRequest;
 import com.pulseguard.monitor.MonitorDtos.MonitorDetailDto;
 import com.pulseguard.monitor.MonitorDtos.MonitorSummaryDto;
@@ -31,9 +33,11 @@ import java.util.UUID;
 public class MonitorController {
 
     private final MonitorService monitorService;
+    private final MonitorBatchService monitorBatchService;
 
-    public MonitorController(MonitorService monitorService) {
+    public MonitorController(MonitorService monitorService, MonitorBatchService monitorBatchService) {
         this.monitorService = monitorService;
+        this.monitorBatchService = monitorBatchService;
     }
 
     @GetMapping
@@ -50,6 +54,14 @@ public class MonitorController {
             @Valid @RequestBody CreateMonitorRequest request) {
         MonitorDetailDto created = monitorService.create(SecurityActor.currentUserId(jwt), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @PostMapping("/batch")
+    public ResponseEntity<BatchCreateMonitorsResponse> createBatch(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody BatchCreateMonitorsRequest request) {
+        BatchCreateMonitorsResponse response = monitorBatchService.createBatch(SecurityActor.currentUserId(jwt), request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping("/{id}")
@@ -71,3 +83,4 @@ public class MonitorController {
         monitorService.delete(SecurityActor.currentUserId(jwt), id);
     }
 }
+
