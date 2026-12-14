@@ -1,5 +1,7 @@
 package com.pulseguard.auth;
 
+import com.pulseguard.auth.OAuth2SecurityConfig.OAuth2LoginCustomizer;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -67,10 +69,14 @@ public class NimbusSecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
             @Value("${pulseguard.cors.allowed-origin:http://localhost:5173}") String allowedOrigin) {
+        if ("*".equals(allowedOrigin.trim())) {
+            throw new IllegalStateException("PULSEGUARD_CORS_ORIGIN cannot be '*' when allowCredentials=true");
+        }
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of(allowedOrigin));
+        config.setAllowedOrigins(List.of(allowedOrigin.trim()));
+        config.setAllowCredentials(true);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Workspace-Id", "X-Deploy-Key"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", config);
         return source;
@@ -79,7 +85,8 @@ public class NimbusSecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) {
+            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver,
+            ObjectProvider<OAuth2LoginCustomizer> oauth2Customizer) throws Exception {
         AuthenticationEntryPoint problemEntryPoint = (request, response, authException) -> {
             response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
             exceptionResolver.resolveException(request, response, null, authException);
@@ -87,7 +94,7 @@ public class NimbusSecurityConfig {
         AccessDeniedHandler problemDeniedHandler = (request, response, accessDeniedException) ->
                 exceptionResolver.resolveException(request, response, null, accessDeniedException);
 
-        return http
+        http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .headers(h -> h
@@ -105,8 +112,15 @@ public class NimbusSecurityConfig {
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/refresh",
                                 "/api/v1/auth/logout",
+                                "/api/v1/auth/verify-email",
+                                "/api/v1/auth/forgot-password",
+                                "/api/v1/auth/reset-password",
+                                "/api/v1/auth/recovery-code/reset",
+                                "/api/v1/auth/oauth2/**",
                                 "/api/v1/chaos/target",
                                 "/api/v1/chaos/target/*",
+                                "/api/v1/public/status/**",
+                                "/api/v1/deploy/canary",
                                 "/actuator/health",
                                 "/actuator/health/**"
                         ).permitAll()
@@ -120,7 +134,11 @@ public class NimbusSecurityConfig {
                         .jwt(Customizer.withDefaults())
                         .authenticationEntryPoint(problemEntryPoint)
                         .accessDeniedHandler(problemDeniedHandler)
-                )
-                .build();
+                );
+        OAuth2LoginCustomizer customizer = oauth2Customizer.getIfAvailable();
+        if (customizer != null) {
+            customizer.customize(http);
+        }
+        return http.build();
     }
 }
