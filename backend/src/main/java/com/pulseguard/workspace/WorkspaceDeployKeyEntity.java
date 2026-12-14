@@ -27,7 +27,7 @@ public class WorkspaceDeployKeyEntity {
     @Column(name = "key_prefix", nullable = false, length = 16)
     private String keyPrefix;
 
-    @Column(name = "token_hash", nullable = false, length = 64, unique = true)
+    @Column(name = "token_hash", nullable = false, length = 64, unique = true, columnDefinition = "char(64)")
     private String tokenHash;
 
     @Column(name = "created_by_user_id", nullable = false)
