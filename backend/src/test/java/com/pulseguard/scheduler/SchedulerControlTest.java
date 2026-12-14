@@ -40,6 +40,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -192,6 +193,55 @@ class SchedulerControlTest {
         MonitorEntity dueAgain = saveMonitor(userId, false, Instant.now().minusSeconds(5));
         assertThat(leaseWorker.pollDueMonitorsOnce()).isEqualTo(1);
         assertThat(monitorRepository.findById(dueAgain.getId()).orElseThrow().getLeaseUntil()).isAfter(Instant.now());
+    }
+
+    @Test
+    void teamWorkspacePauseIsIsolatedFromPersonalWorkspaceInLeaseWorker() throws Exception {
+        MvcResult wsRes = mockMvc.perform(post("/api/v1/workspaces")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Core Team\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        UUID teamWsId = UUID.fromString(jsonMapper.readTree(wsRes.getResponse().getContentAsString()).get("id").asString());
+
+        MonitorEntity personalMon = saveMonitor(userId, false, Instant.now().minusSeconds(10));
+        MonitorEntity teamMon = saveMonitor(userId, false, Instant.now().minusSeconds(10));
+        teamMon.setWorkspaceId(teamWsId);
+        monitorRepository.save(teamMon);
+
+        // Pause ONLY team workspace: team monitor skipped, personal monitor still leased.
+        mockMvc.perform(put("/api/v1/scheduler/status")
+                        .header("Authorization", "Bearer " + token)
+                        .header("X-Workspace-Id", teamWsId.toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"schedulerEnabled\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.schedulerEnabled").value(false));
+
+        assertThat(schedulerControlService.isSchedulerEnabled(teamWsId, userId)).isFalse();
+        assertThat(schedulerControlService.isSchedulerEnabled(null, userId)).isTrue();
+        assertThat(leaseWorker.pollDueMonitorsOnce()).isEqualTo(1);
+        assertThat(monitorRepository.findById(personalMon.getId()).orElseThrow().getLeaseUntil()).isAfter(Instant.now());
+        assertThat(monitorRepository.findById(teamMon.getId()).orElseThrow().getLeaseUntil()).isNull();
+
+        // Resume team workspace & pause personal workspace: team monitor leased, new personal monitor skipped.
+        mockMvc.perform(put("/api/v1/scheduler/status")
+                        .header("Authorization", "Bearer " + token)
+                        .header("X-Workspace-Id", teamWsId.toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"schedulerEnabled\":true}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(put("/api/v1/scheduler/status")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"schedulerEnabled\":false}"))
+                .andExpect(status().isOk());
+
+        MonitorEntity personalMon2 = saveMonitor(userId, false, Instant.now().minusSeconds(5));
+        assertThat(leaseWorker.pollDueMonitorsOnce()).isEqualTo(1);
+        assertThat(monitorRepository.findById(teamMon.getId()).orElseThrow().getLeaseUntil()).isAfter(Instant.now());
+        assertThat(monitorRepository.findById(personalMon2.getId()).orElseThrow().getLeaseUntil()).isNull();
     }
 
     private MonitorEntity saveMonitor(UUID ownerId, boolean paused, Instant nextCheckAt) {
