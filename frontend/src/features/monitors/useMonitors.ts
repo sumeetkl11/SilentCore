@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "../../shared/api/apiClient";
 import { queryKeys, type MonitorFilters } from "../../shared/api/queryKeys";
 import type {
+  BatchCreateMonitorsRequest,
+  BatchCreateMonitorsResponse,
   CheckExecutionDto,
   CheckResultDto,
   CheckRollupDto,
@@ -72,6 +74,25 @@ export function useCreateMonitor() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.monitors.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.scheduler.status });
       pushToast("success", `Monitor "${created.name}" created`);
+    },
+  });
+}
+
+export function useCreateMonitorBatch() {
+  const queryClient = useQueryClient();
+  const pushToast = useUiStore((s) => s.pushToast);
+
+  return useMutation({
+    mutationFn: (payload: BatchCreateMonitorsRequest) =>
+      apiRequest<BatchCreateMonitorsResponse>("/api/v1/monitors/batch", {
+        method: "POST",
+        body: payload,
+      }),
+    onSuccess: (res) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.monitors.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.scheduler.status });
+      const count = res.created.length;
+      pushToast("success", `Created ${count} monitor${count === 1 ? "" : "s"} in stack`);
     },
   });
 }
