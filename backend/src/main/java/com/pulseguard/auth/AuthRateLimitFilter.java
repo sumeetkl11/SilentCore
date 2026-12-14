@@ -83,11 +83,11 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     }
 
     private static String extractClientIp(HttpServletRequest req) {
-        String xff = req.getHeader("X-Forwarded-For");
-        if (xff != null && !xff.isBlank()) {
-            String first = (xff.contains(",") ? xff.substring(0, xff.indexOf(',')) : xff).trim();
-            if (!first.isEmpty()) return first.length() > 64 ? first.substring(0, 64) : first;
+        String remote = req.getRemoteAddr();
+        if (remote == null || remote.isBlank()) {
+            return "unknown";
         }
-        return (req.getRemoteAddr() == null || req.getRemoteAddr().isBlank()) ? "unknown" : req.getRemoteAddr().trim();
+        String trimmed = remote.trim();
+        return trimmed.length() > 64 ? trimmed.substring(0, 64) : trimmed;
     }
 }
