@@ -1,0 +1,17 @@
+{
+  "name": "PulseGuard — API & Schema Drift Monitor",
+  "short_name": "PulseGuard",
+  "description": "API uptime, 10-minute keep-alive pings, TLS expiry tracking, and zero-PII JSON schema drift monitoring.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#13151b",
+  "theme_color": "#0e1015",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
