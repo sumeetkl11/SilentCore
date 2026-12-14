@@ -3,7 +3,9 @@ package com.pulseguard.monitor;
 import com.pulseguard.monitor.MonitorEntity.HealthState;
 import com.pulseguard.monitor.MonitorEntity.HttpMethod;
 import com.pulseguard.monitor.MonitorEntity.PresetMode;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -40,6 +42,15 @@ public final class MonitorDtos {
                     e.getConsecutiveFailures(), e.getSslDaysRemaining(), e.isPaused(),
                     e.isDriftDetectionEnabled(), "NONE", null, e.getNextCheckAt());
         }
+    }
+
+    public record BatchCreateMonitorsRequest(
+            @Size(max = 80) String stackName,
+            @NotEmpty @Size(min = 1, max = 5) List<@NotNull @Valid CreateMonitorRequest> endpoints
+    ) {
+    }
+
+    public record BatchCreateMonitorsResponse(List<MonitorDetailDto> created) {
     }
 
     public record MonitorDetailDto(
