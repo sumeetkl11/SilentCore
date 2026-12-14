@@ -1,11 +1,14 @@
 # PulseGuard Documentation
 
-All architecture notes, feature specifications, and codebase knowledge-graph links live here so the repository root stays minimal (`README.md`, `LICENSE`, `future_plans.md`).
+All architecture notes, feature specifications, roadmaps, visual guides, and codebase knowledge-graph links live here so the repository root stays minimal (`README.md`, `LICENSE`).
 
-## Architecture (`docs/architecture/`)
+## Architecture & Guides (`docs/architecture/`, `docs/guide/`)
 
+- [Illustrated Walkthrough Guide (Screenshots + Flows)](guide/pulseguard-illustrated-guide.md) — Step-by-step visual guide with live UI screenshots and architecture diagrams.
 - [Research & Live Verification Lock](architecture/01-research-verification.md) — Verified library versions, cloud constraints, and free-tier setup notes.
 - [Technical Architecture & Shared Catalog](architecture/02-architecture-and-contracts.md) — System architecture, component responsibilities, and shared catalog.
+- [Honest Project Review & Scope Rationale](architecture/pulseguard-review.md) — Early design critique, market verification, and v1 scope focus.
+- [Future Plans & Roadmap](future_plans.md) — Planned enhancements, hosting/rollout blockers, and collaborative workspace roadmap.
 
 ## Feature Specifications (`docs/specs/`)
 
@@ -24,6 +27,8 @@ All architecture notes, feature specifications, and codebase knowledge-graph lin
 
 ## Roadmap, Governance & Codebase Graph
 
-- [Future Plans & Roadmap](../future_plans.md)
+- [v2 Master Implementation Plan (Locked)](roadmap/01-v2-master-plan.md) — Wave A–D phased engineering blueprint, Autonomous vs Manual owner split, Flyway V4–V6 schemas, and verification gates.
+- [v2 Execution Orchestration Prompt (Locked)](roadmap/02-execution-orchestration-prompt.md) — Ready-to-paste agent/swarm dispatch brief to execute the v2 master plan wave-by-wave (Gravitas invariants, TDD loops, LOC gate, owner split).
+- [Future Plans & Raw Requirements](future_plans.md) — Captured user requirements, constraints, audit gap tracker, and blocked external items.
 - [Project Constitution](../.specify/memory/constitution.md)
 - [Graphify Report](../graphify-out/GRAPH_REPORT.md) & [Interactive Knowledge Graph](../graphify-out/graph.html)
