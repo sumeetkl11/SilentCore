@@ -171,5 +171,21 @@ When moving from personal side-project -> public app for beginners:
   - **Drift Context (when `SCHEMA_DRIFT`):** Exact broken JSON path table (`$.data.tracking_id`, `Expected -> Observed`) + cached AI root-cause one-liner if present.
   - **Direct Action CTA Button:** Deep link straight to `<FRONTEND_URL>/incidents/{incidentId}` (preserving full XSS protection via `escapeHtml`).
 
+---
+
+## Problem 4: Neon PostgreSQL Cold-Start Timeout & Production Startup Resilience
+
+### 1. Observed Issue (Localhost Incident)
+- On Neon Free Tier, compute endpoints auto-suspend after ~5 minutes of inactivity (`suspend_timeout_seconds: 0`).
+- After ~18 hours of idle time, a `start_compute` wake-up on `ep-dry-frog-bi2db9b2` (`aws-ap-southeast-1`) took **72.8 seconds** instead of the usual `< 1 second`, causing Neon's proxy to return `ERROR: The endpoint is taking longer than expected to become active` and crashing Spring Boot / Flyway on startup.
+
+### 2. Current Localhost Workaround
+- Added `connection-timeout: 60000` (1 minute per attempt) and `initialization-fail-timeout: 180000` (3 minutes total = at least 3 x 1-minute retries) in `backend/src/main/resources/application.yaml` under `spring.datasource.hikari`.
+
+### 3. Production Improvement Plan
+- **Improve before Production Launch:** Relying on a 3-minute Hikari startup wait is only a localhost safety net. In production:
+  1. **Eliminate Long Cold Starts:** Keep the database warm via 24/7 `LeaseWorker` / `KEEP_ALIVE_10M` traffic, or disable/increase `suspend_timeout_seconds` on a paid Neon plan.
+  2. **Connection Pooling & Startup Resilience:** Evaluate Neon's PgBouncer pooled host (`-pooler`) for runtime queries (keeping direct host for Flyway if needed) and configure container health/startup probes (`initialDelaySeconds` / `failureThreshold`) so orchestrators don't kill the backend prematurely during transient DB wake-ups.
+
 
 

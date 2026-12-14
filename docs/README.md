@@ -1,12 +1,11 @@
 # PulseGuard Documentation
 
-All architecture notes, feature specifications, roadmaps, and codebase knowledge-graph links live here so the repository root stays minimal (`README.md` + `LICENSE`).
+All architecture notes, feature specifications, and codebase knowledge-graph links live here so the repository root stays minimal (`README.md`, `LICENSE`, `future_plans.md`).
 
-## Architecture & Roadmap
+## Architecture (`docs/architecture/`)
 
-- [Research & Live Verification Lock](01-research-verification.md) — Verified library versions, cloud constraints, and free-tier setup notes.
-- [Technical Architecture & Shared Catalog](02-architecture-and-contracts.md) — System architecture, component responsibilities, and shared catalog.
-- [Future Plans & Roadmap](future_plans.md) — Planned enhancements and upcoming milestones.
+- [Research & Live Verification Lock](architecture/01-research-verification.md) — Verified library versions, cloud constraints, and free-tier setup notes.
+- [Technical Architecture & Shared Catalog](architecture/02-architecture-and-contracts.md) — System architecture, component responsibilities, and shared catalog.
 
 ## Feature Specifications (`docs/specs/`)
 
@@ -23,7 +22,8 @@ All architecture notes, feature specifications, roadmaps, and codebase knowledge
   - [Architecture, Security & Quality Checklist](specs/001-silent-failure-monitor/checklists/architecture-security-quality.md)
   - [Requirements Checklist](specs/001-silent-failure-monitor/checklists/requirements.md)
 
-## Governance & Codebase Graph
+## Roadmap, Governance & Codebase Graph
 
+- [Future Plans & Roadmap](../future_plans.md)
 - [Project Constitution](../.specify/memory/constitution.md)
 - [Graphify Report](../graphify-out/GRAPH_REPORT.md) & [Interactive Knowledge Graph](../graphify-out/graph.html)
