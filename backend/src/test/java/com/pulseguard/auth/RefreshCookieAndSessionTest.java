@@ -35,6 +35,7 @@ class RefreshCookieAndSessionTest {
     @Autowired private RefreshSessionRepository refreshSessionRepository;
 
     @Autowired private RefreshCookieHelper refreshCookieHelper;
+    @Autowired private AuthService authService;
 
     @BeforeEach
     void cleanDb() {
@@ -139,8 +140,8 @@ class RefreshCookieAndSessionTest {
     @Test
     void sessionListDeleteRevokeAllAndAccountDeleteEnforceOwnership() throws Exception {
         MvcResult userAReg = mockMvc.perform(post("/api/v1/auth/register")
+                        .with(req -> { req.setRemoteAddr("198.51.100.10"); return req; })
                         .header(HttpHeaders.USER_AGENT, "Device-A1")
-                        .header("X-Forwarded-For", "198.51.100.10")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"usera@pulseguard.dev\",\"password\":\"StrongPassword123!\",\"displayName\":\"User A\"}"))
                 .andExpect(status().isCreated())
@@ -227,6 +228,32 @@ class RefreshCookieAndSessionTest {
 
         assertThat(userRepository.findByEmailIgnoreCase("usera@pulseguard.dev")).isEmpty();
         assertThat(userRepository.findByEmailIgnoreCase("userb@pulseguard.dev")).isPresent();
+
+        // Passwordless OAuth2 user deletes account via confirmEmail
+        UserEntity oauthUser = userRepository.save(new UserEntity(
+                "oauth@pulseguard.dev", null, "OAuth User", 25, java.time.Instant.now()));
+        String oauthRefresh = authService.issueRefreshSessionForUser(oauthUser.getId(), RefreshCookieHelper.RequestMetadata.EMPTY);
+        String oauthToken = authService.refresh(oauthRefresh, RefreshCookieHelper.RequestMetadata.EMPTY).response().accessToken();
+
+        mockMvc.perform(get("/api/v1/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + oauthToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hasPassword").value(false));
+
+        mockMvc.perform(post("/api/v1/auth/account/delete")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + oauthToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"confirmEmail\":\"wrong@pulseguard.dev\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("VALIDATION_FAILED"));
+
+        MvcResult oauthDeleted = mockMvc.perform(post("/api/v1/auth/account/delete")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + oauthToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"confirmEmail\":\"OAUTH@pulseguard.dev\"}"))
+                .andExpect(status().isNoContent())
+                .andReturn();
+        assertThat(oauthDeleted.getResponse().getHeader(HttpHeaders.SET_COOKIE)).contains("Max-Age=0");
+        assertThat(userRepository.findByEmailIgnoreCase("oauth@pulseguard.dev")).isEmpty();
     }
 
     private static void assertRefreshCookieHeader(String setCookie) {
