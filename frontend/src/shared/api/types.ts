@@ -24,13 +24,7 @@ export type IncidentSeverity = "INFO" | "WARNING" | "BREAKING" | "CRITICAL";
 export type IncidentStatus = "OPEN" | "ACKNOWLEDGED" | "RESOLVED";
 export type AlertChannelType = "RESEND_EMAIL" | "WEBHOOK";
 export type AlertDeliveryStatus = "SENT" | "SUPPRESSED_COOLDOWN" | "FAILED" | "CIRCUIT_OPEN";
-export type ChaosMode =
-  | "HEALTHY_JSON"
-  | "HTTP_500"
-  | "LATENCY_3S"
-  | "SCHEMA_BREAK_MISSING_FIELD"
-  | "SCHEMA_BREAK_TYPE_FLIP"
-  | "NON_JSON_HTML";
+export type { ChaosMode, ChaosStateDto } from "../../features/chaos/useChaos";
 
 export interface ProblemDetail {
   type?: string;
@@ -137,6 +131,15 @@ export interface CreateMonitorRequest {
   driftDetectionEnabled: boolean;
 }
 
+export interface BatchCreateMonitorsRequest {
+  stackName?: string;
+  endpoints: CreateMonitorRequest[];
+}
+
+export interface BatchCreateMonitorsResponse {
+  created: MonitorDetailDto[];
+}
+
 export interface UpdateMonitorRequest extends Partial<CreateMonitorRequest> {
   paused?: boolean;
 }
@@ -213,11 +216,6 @@ export interface AlertChannelDto {
   createdAt: string;
 }
 
-export interface ChaosStateDto {
-  mode: ChaosMode;
-  targetEndpointUrl: string;
-  updatedAt: string;
-}
 
 export interface AiUsageLogDto {
   id: string;
