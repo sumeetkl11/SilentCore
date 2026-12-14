@@ -5,7 +5,9 @@ import com.pulseguard.monitor.MonitorRepository;
 import com.pulseguard.workspace.WorkspaceAccessService;
 import com.pulseguard.workspace.WorkspaceActivityLogEntity.ActionType;
 import com.pulseguard.workspace.WorkspaceActivityService;
+import com.pulseguard.workspace.WorkspaceEntity;
 import com.pulseguard.workspace.WorkspaceMemberEntity.WorkspaceRole;
+import com.pulseguard.workspace.WorkspaceRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,24 +28,44 @@ public class SchedulerControlService implements LeaseWorker.SchedulerPauseProbe 
     private final MonitorRepository monitorRepository;
     private final WorkspaceAccessService workspaceAccessService;
     private final WorkspaceActivityService activityService;
+    private final WorkspaceRepository workspaceRepository;
 
     public SchedulerControlService(
             SchedulerSettingRepository schedulerSettingRepository,
             MonitorRepository monitorRepository,
             WorkspaceAccessService workspaceAccessService,
-            WorkspaceActivityService activityService) {
+            WorkspaceActivityService activityService,
+            WorkspaceRepository workspaceRepository) {
         this.schedulerSettingRepository = schedulerSettingRepository;
         this.monitorRepository = monitorRepository;
         this.workspaceAccessService = workspaceAccessService;
         this.activityService = activityService;
+        this.workspaceRepository = workspaceRepository;
     }
 
     @Override
     @Transactional(readOnly = true)
-    public boolean isSchedulerEnabled(UUID userId) {
-        return schedulerSettingRepository.findById(userId)
+    public boolean isSchedulerEnabled(UUID workspaceId, UUID userId) {
+        if (workspaceId != null) {
+            Optional<SchedulerSettingEntity> byWorkspace = schedulerSettingRepository.findFirstByWorkspaceId(workspaceId);
+            if (byWorkspace.isPresent()) {
+                return byWorkspace.get().isSchedulerEnabled();
+            }
+            boolean isPersonal = workspaceRepository.findById(workspaceId)
+                    .map(WorkspaceEntity::isPersonal)
+                    .orElse(false);
+            if (!isPersonal) {
+                return true;
+            }
+        }
+        return userId == null || schedulerSettingRepository.findById(userId)
                 .map(SchedulerSettingEntity::isSchedulerEnabled)
                 .orElse(true);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isSchedulerEnabled(UUID userId) {
+        return isSchedulerEnabled(null, userId);
     }
 
     @Transactional
