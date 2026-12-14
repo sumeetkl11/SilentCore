@@ -11,7 +11,6 @@ export function RegisterPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const accessToken = useAuthStore((s) => s.accessToken);
-  const refreshToken = useAuthStore((s) => s.refreshToken);
   const setSession = useAuthStore((s) => s.setSession);
   const pushToast = useUiStore((s) => s.pushToast);
 
@@ -38,7 +37,7 @@ export function RegisterPage() {
     },
   });
 
-  if (accessToken || refreshToken) {
+  if (accessToken) {
     return <Navigate to="/monitors" replace />;
   }
 
