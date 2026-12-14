@@ -1,2 +1,3 @@
 graphify-out/** linguist-vendored
+graphify-out/graph.html linguist-vendored
 .specify/** linguist-vendored
