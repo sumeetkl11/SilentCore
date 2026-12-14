@@ -7,11 +7,18 @@ import com.pulseguard.monitor.MonitorDtos.BatchCreateMonitorsRequest;
 import com.pulseguard.monitor.MonitorDtos.BatchCreateMonitorsResponse;
 import com.pulseguard.monitor.MonitorDtos.CreateMonitorRequest;
 import com.pulseguard.monitor.MonitorDtos.MonitorDetailDto;
+import com.pulseguard.workspace.MonitorGroupEntity;
+import com.pulseguard.workspace.MonitorGroupRepository;
+import com.pulseguard.workspace.WorkspaceAccessService;
+import com.pulseguard.workspace.WorkspaceActivityLogEntity.ActionType;
+import com.pulseguard.workspace.WorkspaceActivityService;
+import com.pulseguard.workspace.WorkspaceMemberEntity.WorkspaceRole;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -27,35 +34,75 @@ public class MonitorBatchService {
 
     private final MonitorService monitorService;
     private final MonitorRepository monitorRepository;
+    private final MonitorGroupRepository groupRepository;
+    private final WorkspaceAccessService workspaceAccessService;
+    private final WorkspaceActivityService activityService;
     private final EntityManager entityManager;
 
-    public MonitorBatchService(MonitorService monitorService, MonitorRepository monitorRepository, EntityManager entityManager) {
+    public MonitorBatchService(
+            MonitorService monitorService,
+            MonitorRepository monitorRepository,
+            MonitorGroupRepository groupRepository,
+            WorkspaceAccessService workspaceAccessService,
+            WorkspaceActivityService activityService,
+            EntityManager entityManager) {
         this.monitorService = monitorService;
         this.monitorRepository = monitorRepository;
+        this.groupRepository = groupRepository;
+        this.workspaceAccessService = workspaceAccessService;
+        this.activityService = activityService;
         this.entityManager = entityManager;
     }
 
     @Transactional
     public BatchCreateMonitorsResponse createBatch(UUID userId, BatchCreateMonitorsRequest request) {
+        return createBatch(userId, null, request);
+    }
+
+    @Transactional
+    public BatchCreateMonitorsResponse createBatch(UUID userId, UUID workspaceId, BatchCreateMonitorsRequest request) {
         validateRequest(request);
         UserEntity user = userId == null ? null : entityManager.find(UserEntity.class, userId, LockModeType.PESSIMISTIC_WRITE);
         if (user == null) {
             throw new PulseGuardException(ErrorCode.NOT_FOUND, "User not found");
         }
+        UUID wsId = workspaceAccessService.resolveWorkspace(userId, workspaceId, WorkspaceRole.EDITOR).workspaceId();
         List<CreateMonitorRequest> endpoints = request.endpoints();
-        if (monitorRepository.countByUserId(userId) + endpoints.size() > user.getMonitorQuota()) {
+        if (monitorRepository.countByWorkspaceId(wsId) + endpoints.size() > user.getMonitorQuota()) {
             throw new PulseGuardException(ErrorCode.QUOTA_EXCEEDED, "Monitor quota exceeded (" + user.getMonitorQuota() + " max)");
+        }
+
+        UUID groupId = null;
+        if (request.stackName() != null && !request.stackName().isBlank()) {
+            MonitorGroupEntity group = groupRepository.save(new MonitorGroupEntity(
+                    wsId, request.stackName().trim(), "FULL_STACK", Instant.now()));
+            groupId = group.getId();
+            activityService.record(wsId, userId, ActionType.GROUP_CREATED, "Created monitor group " + group.getName());
         }
 
         List<MonitorDetailDto> created = new ArrayList<>(endpoints.size());
         for (int i = 0; i < endpoints.size(); i++) {
             try {
-                created.add(monitorService.create(userId, endpoints.get(i)));
+                MonitorDetailDto dto = monitorService.createInWorkspace(userId, wsId, endpoints.get(i));
+                if (groupId != null) {
+                    MonitorEntity entity = monitorRepository.findById(dto.id()).orElseThrow();
+                    entity.setGroupId(groupId);
+                    entity.setRoleLabel(extractRoleLabel(endpoints.get(i).name()));
+                    dto = MonitorDetailDto.from(monitorRepository.save(entity));
+                }
+                created.add(dto);
             } catch (PulseGuardException ex) {
                 throw withEndpointContext(i, ex);
             }
         }
         return new BatchCreateMonitorsResponse(List.copyOf(created));
+    }
+
+    private static String extractRoleLabel(String fullName) {
+        if (fullName == null || fullName.isBlank()) return null;
+        int dash = fullName.indexOf("—");
+        String part = dash >= 0 ? fullName.substring(dash + 1).trim() : fullName.trim();
+        return part.length() <= 40 ? part : part.substring(0, 40);
     }
 
     private static void validateRequest(BatchCreateMonitorsRequest request) {
