@@ -7,7 +7,7 @@
 }
 
 :root {
-  color-scheme: dark light;
+  color-scheme: light dark;
 
   /* Ink-Graphite instrumentation palette (dark default, adapts to light preference) */
   --pg-sidebar: #0e1015;
@@ -74,6 +74,14 @@
     --pg-danger-fill: light-dark(#b91c1c, #c81e1e);
     --pg-info: light-dark(#1d4ed8, #60a5fa);
   }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
 }
 
 html {
