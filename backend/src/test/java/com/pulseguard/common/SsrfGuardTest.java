@@ -87,7 +87,9 @@ class SsrfGuardTest {
                 "api.public.test",
                 new InetAddress[]{InetAddress.getByAddress("api.public.test", new byte[]{93, (byte) 184, (byte) 216, 34})},
                 "localhost",
-                new InetAddress[]{InetAddress.getByAddress("localhost", new byte[]{127, 0, 0, 1})}
+                new InetAddress[]{InetAddress.getByAddress("localhost", new byte[]{127, 0, 0, 1})},
+                "::1",
+                new InetAddress[]{InetAddress.getByAddress("::1", new byte[]{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1})}
         ));
 
         URI publicUri = guard.validateAndResolve("https://api.public.test/v1/health", false);
@@ -95,6 +97,46 @@ class SsrfGuardTest {
 
         URI chaosUri = guard.validateAndResolve("http://localhost:8080/api/v1/chaos/target", true);
         assertThat(chaosUri.getPath()).isEqualTo("/api/v1/chaos/target");
+
+        String validUuid = "123e4567-e89b-12d3-a456-426614174000";
+        URI userChaosUri = guard.validateAndResolve(
+                "http://localhost:8080/api/v1/chaos/target/" + validUuid, true);
+        assertThat(userChaosUri.getPath()).isEqualTo("/api/v1/chaos/target/" + validUuid);
+
+        URI upperUuidChaosUri = guard.validateAndResolve(
+                "http://127.0.0.1:8080/api/v1/chaos/target/" + validUuid.toUpperCase(), true);
+        assertThat(upperUuidChaosUri.getPath()).isEqualTo("/api/v1/chaos/target/" + validUuid.toUpperCase());
+
+        URI ipv6ChaosUri = guard.validateAndResolve(
+                "http://[::1]:8080/api/v1/chaos/target/" + validUuid, true);
+        assertThat(ipv6ChaosUri.getPath()).isEqualTo("/api/v1/chaos/target/" + validUuid);
+
+        assertThatThrownBy(() -> guard.validateAndResolve(
+                "http://localhost:8080/api/v1/chaos/target/" + validUuid, false))
+                .isInstanceOf(PulseGuardException.class)
+                .extracting(ex -> ((PulseGuardException) ex).getErrorCode())
+                .isEqualTo(PulseGuardException.ErrorCode.SSRF_BLOCKED);
+
+        for (String badChaosUrl : new String[]{
+                "http://localhost:8080/api/v1/chaos/target/not-a-uuid",
+                "http://localhost:8080/api/v1/chaos/target/g23e4567-e89b-12d3-a456-426614174000",
+                "http://localhost:8080/api/v1/chaos/target/../../actuator",
+                "http://localhost:8080/api/v1/chaos/target/%2e%2e/%2e%2e/actuator",
+                "http://localhost:8080/api/v1/chaos/target/" + validUuid + "?x=1",
+                "http://localhost:8080/api/v1/chaos/target/" + validUuid + "?",
+                "http://localhost:8080/api/v1/chaos/target?x=1",
+                "http://localhost:8080/api/v1/chaos/target/" + validUuid + "#frag",
+                "http://localhost:8080/api/v1/chaos/target/" + validUuid + "#",
+                "http://localhost:8080/api/v1/chaos/target/" + validUuid + ";jsessionid=1",
+                "http://localhost:8080/api/v1/chaos/target/",
+                "http://localhost:8080/api/v1/chaos/target/" + validUuid + "/extra",
+                "http://localhost:8081/api/v1/chaos/target/" + validUuid
+        }) {
+            assertThatThrownBy(() -> guard.validateAndResolve(badChaosUrl, true))
+                    .isInstanceOf(PulseGuardException.class)
+                    .extracting(ex -> ((PulseGuardException) ex).getErrorCode())
+                    .isEqualTo(PulseGuardException.ErrorCode.SSRF_BLOCKED);
+        }
 
         assertThatThrownBy(() -> guard.validateAndResolve("http://127.0.0.1:6379", true))
                 .isInstanceOf(PulseGuardException.class);
