@@ -44,7 +44,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         if (!ex.getFieldErrors().isEmpty()) {
             problem.setProperty("fieldErrors", ex.getFieldErrors());
         }
-        return new ResponseEntity<>(problem, PROBLEM_HEADERS, code.status());
+        HttpHeaders headers = PROBLEM_HEADERS;
+        if (code == PulseGuardException.ErrorCode.RATE_LIMITED) {
+            headers = new HttpHeaders();
+            headers.putAll(PROBLEM_HEADERS);
+            headers.set(HttpHeaders.RETRY_AFTER, "60");
+        }
+        return new ResponseEntity<>(problem, headers, code.status());
     }
 
     @Override
