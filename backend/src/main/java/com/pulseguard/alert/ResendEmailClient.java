@@ -21,13 +21,17 @@ public class ResendEmailClient {
 
     private final Resend resend;
     private final String fromEmail;
+    private final EmailTemplateRenderer templateRenderer;
 
     @Autowired
     public ResendEmailClient(
             @Value("${pulseguard.resend.api-key:}") String apiKey,
             @Value("${pulseguard.resend.from-email:onboarding@resend.dev}") String fromEmail,
-            ObjectProvider<Resend> resendProvider) {
+            @Value("${pulseguard.app.base-url:https://app.pulseguard.dev}") String appBaseUrl,
+            ObjectProvider<Resend> resendProvider,
+            EmailTemplateRenderer templateRenderer) {
         this.fromEmail = (fromEmail == null || fromEmail.isBlank()) ? "onboarding@resend.dev" : fromEmail.trim();
+        this.templateRenderer = templateRenderer;
         Resend provided = resendProvider != null ? resendProvider.getIfAvailable() : null;
         if (provided != null) {
             this.resend = provided;
@@ -42,17 +46,29 @@ public class ResendEmailClient {
         }
     }
 
+    // Backward-compatible constructor for tests
+    public ResendEmailClient(String apiKey, String fromEmail, ObjectProvider<Resend> resendProvider) {
+        this(apiKey, fromEmail, "https://app.pulseguard.dev", resendProvider, new EmailTemplateRenderer());
+    }
+
     @CircuitBreaker(name = "resendAlert", fallbackMethod = "resendFallback")
     public DispatchResult send(String destinationEmail, AlertPayload alert) {
         if (resend == null) {
             return new DispatchResult(DeliveryStatus.FAILED, "Resend API key is not configured");
         }
         String subject = "[PulseGuard " + alert.severity() + "] " + alert.monitorName() + " - " + alert.kind();
+        String manageAlertsUrl = alert.incidentUrl() != null && !alert.incidentUrl().isBlank()
+                ? alert.incidentUrl().replace("/incidents/", "/settings/alerts")
+                : "https://app.pulseguard.dev/settings/alerts";
+
+        String html = templateRenderer.renderHtml(alert, manageAlertsUrl);
+
         CreateEmailOptions options = CreateEmailOptions.builder()
                 .from(fromEmail)
                 .to(destinationEmail)
                 .subject(truncate(subject, 200))
-                .html(renderHtml(alert))
+                .html(html)
+                .addHeader("List-Unsubscribe", "<" + manageAlertsUrl + ">")
                 .build();
         try {
             CreateEmailResponse response = resend.emails().send(options);
@@ -71,19 +87,6 @@ public class ResendEmailClient {
             return new DispatchResult(DeliveryStatus.CIRCUIT_OPEN, "Resend circuit breaker is open");
         }
         return new DispatchResult(DeliveryStatus.FAILED, truncate(throwable.getMessage(), 450));
-    }
-
-    private static String renderHtml(AlertPayload alert) {
-        return "<h3>PulseGuard Alert: " + escapeHtml(alert.monitorName()) + "</h3>"
-                + "<p><strong>Kind:</strong> " + escapeHtml(alert.kind())
-                + " | <strong>Severity:</strong> " + escapeHtml(alert.severity()) + "</p>"
-                + "<p>" + escapeHtml(alert.summary()) + "</p>"
-                + "<p><small>Occurred at: " + escapeHtml(String.valueOf(alert.occurredAt())) + "</small></p>";
-    }
-
-    private static String escapeHtml(String s) {
-        if (s == null) return "";
-        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
     }
 
     private static String truncate(String s, int max) {
