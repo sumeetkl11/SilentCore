@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Allow: /privacy
+Allow: /terms
+Allow: /security
+Disallow: /monitors
+Disallow: /incidents
+Disallow: /alerts
+Disallow: /chaos
+Disallow: /ai-usage
+Disallow: /api/
