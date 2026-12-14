@@ -25,6 +25,9 @@ public class AlertChannelEntity {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
+    @Column(name = "workspace_id")
+    private UUID workspaceId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "channel_type", nullable = false, length = 16)
     private ChannelType channelType;
@@ -61,6 +64,8 @@ public class AlertChannelEntity {
 
     public UUID getId() { return id; }
     public UUID getUserId() { return userId; }
+    public UUID getWorkspaceId() { return workspaceId; }
+    public void setWorkspaceId(UUID workspaceId) { this.workspaceId = workspaceId; }
     public ChannelType getChannelType() { return channelType; }
     public String getDestination() { return destination; }
     public int getCooldownMinutes() { return cooldownMinutes; }
