@@ -187,5 +187,151 @@ When moving from personal side-project -> public app for beginners:
   1. **Eliminate Long Cold Starts:** Keep the database warm via 24/7 `LeaseWorker` / `KEEP_ALIVE_10M` traffic, or disable/increase `suspend_timeout_seconds` on a paid Neon plan.
   2. **Connection Pooling & Startup Resilience:** Evaluate Neon's PgBouncer pooled host (`-pooler`) for runtime queries (keeping direct host for Flyway if needed) and configure container health/startup probes (`initialDelaySeconds` / `failureThreshold`) so orchestrators don't kill the backend prematurely during transient DB wake-ups.
 
+---
+
+## Feature 6: Interactive Chaos Simulator UX (Live Telemetry, Preview & 1-Click Monitor Link)
+
+### 1. User Feedback & Friction Points (Sumeet's Review)
+- Currently `/chaos` ([ChaosSimulatorPage.tsx](frontend/src/features/chaos/ChaosSimulatorPage.tsx)) shows 6 static fault mode cards and a copyable Target URL (`http://localhost:8080/api/v1/chaos/target`).
+- **Two UX Gaps Identified:**
+  1. **Static Appearance / No Live Feedback:** Users cannot visually tell on the `/chaos` page whether the simulator is actively receiving probes, how many hits occurred, or what exact response/status is being returned right now.
+  2. **Manual Copy-Paste Friction:** Users shouldn't have to manually copy the target URL from `/chaos` and paste it into `+ New monitor` (or bounce back and forth between `/monitors` and `/chaos` to test).
+
+### 2. Proposed Improvements
+- **Guided 3-Step Beginner Walkthrough:**
+  - Top-of-page interactive stepper checklist: **Step 1** (`Create Chaos Monitor` in 1 click) → **Step 2** (`Lock Baseline` showing `0/5 → 5/5` healthy check progress) → **Step 3** (`Inject Fault & Inspect Incident`). Each completed step ticks green and highlights the next action.
+- **Visual Live Workflow, Hit Counter & Response Preview (`ChaosStateService.java` + `ChaosController.java` + `ChaosSimulatorPage.tsx`):**
+  - Track lightweight in-memory counters (`totalHits`, `lastHitAt`, `lastStatusCode`, `lastLatencyMs`) when `/api/v1/chaos/target` is called, and return them via `GET /api/v1/chaos/state`.
+  - Render a compact **Live Pipeline Flow** (`Chaos Target -> Monitor Check -> Drift Engine -> Incident & Alert`) with live hit/latency sparkline and a **Side-by-Side Diff Preview** (Healthy JSON vs Broken JSON highlighted in red).
+- **Step-by-Step Failure Report Card (Deterministic First + Optional Gemini AI):**
+  - Right on `/chaos`, show a plain-language summary of what broke (deterministic engine computes exact status/field diff with zero token cost) plus direct CTA buttons (**"Open Incident & Run Gemini AI Explanation"** or **"Reset to Healthy"**). Keep Gemini AI grounded on the deterministic diff rather than letting AI guess failures.
+- **Direct Warning Banners (Fault Failure & AI Quota/Billing Status):**
+  - Show an immediate inline warning banner on `/chaos` whenever the active target fails (`HTTP 500`, `SCHEMA_BREAK_*`, `NON_JSON_HTML`) with a direct link to the opened incident, plus a clear status/warning banner if Gemini AI quota/billing or API key fails (while clarifying that deterministic monitoring continues unaffected).
+- **1-Click Monitor Linking & Quick Probe:**
+  - Add a **"Create Chaos Monitor"** button (when none exists) or a **"Select Existing Monitor / Run Check Now"** control directly on `/chaos` so users can trigger a probe and see the resulting incident/drift badge without manual copy-paste.
+- **Multi-Tenant Isolation (Before Public Launch):**
+  - Scope chaos state per `userId` (instead of global `AtomicReference`) so concurrent users don't interfere with each other's tests.
+
+---
+
+## Feature 7: Secure Tenant-Isolated AI Assistant, Hybrid BYOK & AI Usage Repositioning
+
+### 1. User Feedback & Product Direction (Sumeet's Review)
+- Currently the left sidebar exposes **AI usage**, which tracks internal Gemini token counts, Redis cache hit rate, latency, and a hardcoded local USD estimate (not live Google Cloud Billing). For end-users, this tab can look confusing compared to an interactive assistant.
+- **Sumeet's Goal:** Replace the main sidebar focus with a **Secure AI Assistant** that helps users understand PulseGuard and diagnose their own incidents — while keeping strict data privacy, zero secret leakage, and optional per-user API keys.
+
+### 2. Mandatory Security & Data-Privacy Guardrails (Non-Negotiable)
+- **Strict Tenant Isolation (Zero Cross-User Leak):** Every DB query and `pgvector` similarity lookup MUST filter strictly by the authenticated JWT's `userId` (`SecurityActor`), verifying ownership before assembling any prompt context.
+- **Zero Owner / Platform Secret Exposure:** Never pass `.env` variables, server/owner API keys, decrypted monitor headers (`AesGcmCryptoService`), internal DB/Kafka/Redis URLs, admin/owner data, or hidden system prompts into model context or responses.
+- **UI-Parity Least-Privilege Rule (Only What the User Can Already See):** The AI bot may ONLY read and discuss data already visible to that logged-in user in the UI — value-free schema diffs, HTTP status/latency history, their own monitor/incident records, and public PulseGuard usage guides (never raw HTTP response payloads or PII).
+- **Prompt Injection Defense & Grounding:** Wrap user-controlled fields (monitor names, error codes, resolution notes) as untrusted data blocks, refuse out-of-scope or system-disclosure requests, and instruct the model never to fabricate backend root causes outside the observed diff/timeline.
+
+### 3. Proposed UX, BYOK & Observability Plan
+- **Scoped Dual-Mode Assistant:**
+  1. **Incident Diagnostics Q&A:** Context-locked follow-up chat on an owned incident (strictly grounded on its value-free structural diff, check timeline, and the same user's resolved `pgvector` incidents).
+  2. **PulseGuard Help / Guide Mode:** Explains Keep-Alive, Baseline Locking, Chaos Simulator, and Alert Channels in plain language for beginners.
+- **Hybrid BYOK (Bring Your Own Gemini API Key):**
+  - Keep a small free daily server-key allowance (e.g., `5–10` calls/day + 24h Redis cache) so beginners have zero-friction onboarding.
+  - Add an optional **Settings -> Own Gemini API Key** field encrypted at rest via existing `AesGcmCryptoService` (AES-256-GCM, write-only/masked in UI, zero secret logging) for users who want their own quota/billing control.
+- **Reposition `AI usage` (Keep Backend Observability):**
+  - Preserve `ai_usage_logs` (token counts, latency, Redis cache hit rate) for cost control and engineering observability, move the panel under **Settings / Developer Stats**, and clearly label it as *"Estimated PulseGuard AI Activity (not live Google Cloud Billing)"*.
+
+---
+
+## Feature 8: OAuth2 Social Login (Google + GitHub via Spring Security OAuth2 Client) & Account Safety
+
+### 1. Locked Architecture Choice (100% Free-Tier Safe, Zero Vendor Lock-In)
+- **Authentication (`spring-boot-starter-oauth2-client`):**
+  - Add Google OAuth2 and GitHub OAuth2 logins directly inside Spring Boot alongside existing email/password auth.
+  - Custom `OAuth2SuccessHandler` verifies email from provider, upserts the user in existing Neon `users` table (Flyway migration for nullable `password_hash` + `oauth_provider` / `oauth_subject`), and issues existing **Nimbus JWT Access + rotating Refresh Tokens** (`AuthService`), redirecting to `/auth/callback` in React.
+  - Optional future passwordless additions using existing stack: **Resend Email OTP / Magic Link** and **Spring Security 7.2 native Passkeys (WebAuthn)**.
+- **Authorization (RBAC):**
+  - Keep team/workspace roles (`OWNER / EDITOR / VIEWER`, Feature 4) strictly in Neon PostgreSQL + Spring Security (`SecurityActor` / `@PreAuthorize`) — decoupled from Google/GitHub login providers so unlimited users & roles stay free.
+- **Optional User Profile & Hashed Recovery Code:**
+  - Add a dedicated Profile/Account page where users manage account details and (optionally) generate a **SHA-256 hashed Recovery / Support Verification Code** (shown once, never stored in plaintext) as a secondary backup alongside Resend email password reset.
+
+---
+
+## AI Opinion & Suggestions (Proposed by AI — Not User-Requested)
+
+> [!NOTE]
+> **Attribution:** The ideas below are **AI-proposed opinions/suggestions** recorded for future evaluation — NOT direct user requirements from Sumeet. (Telegram alerting and WebSocket real-time alerts were explicitly excluded by Sumeet.)
+
+1. **Public Status Pages & Embeddable SVG Uptime Badges (`/status/:slug`):**
+   - *AI Opinion:* Gives users a shareable live uptime page and README badge, creating organic product visibility while doubling as a public reliability showcase.
+2. **Automated AI Incident Post-Mortems (Post-Resolution):**
+   - *AI Opinion:* After an incident is resolved, generate an optional grounded Markdown post-mortem summarizing the exact state timeline, value-free schema diff, and user resolution note.
+3. **Historical Uptime & Incident Analytics (`7d / 30d / 90d`):**
+   - *AI Opinion:* Build long-term uptime SLA %, p95 latency trend charts, and incident-frequency breakdowns on top of `check_rollups` so users can spot recurring degradation patterns.
+4. **Expanded SSL/TLS Certificate Monitoring (Beyond Current Countdown):**
+   - *AI Opinion:* PulseGuard already tracks basic `sslDaysRemaining` expiry in `StateMachineConsumer`; expanding this with configurable multi-stage alerts (`30d / 14d / 7d`) and certificate chain/issuer details makes TLS monitoring more actionable.
+5. **Multi-Region Synthetic Probes & User-Journey Checks:**
+   - *AI Opinion:* Run probes from multiple geographic regions (e.g., US / EU / Asia) to separate genuine global outages from single-region network glitches, and optionally chain multi-step API flows (e.g., login → fetch → verify schema).
+6. **Canary / Post-Deploy Verification Checks:**
+   - *AI Opinion:* Let CI/CD (GitHub Actions / deploy webhooks) trigger an instant PulseGuard schema-drift + latency gate right after a canary or production release so silent regressions are caught before full rollout.
+7. **Server-Sent Events (SSE) for Instant Dashboard Push Updates (Lightweight Alternative to WebSockets):**
+   - *AI Opinion:* Use Spring MVC `SseEmitter` (one-way HTTP stream over Java 21 Virtual Threads) to push new incidents and monitor state changes straight to the browser instead of waiting on 15-second TanStack Query polling — far lighter than bidirectional WebSockets while avoiding extra load on Upstash Redis or Aiven Kafka.
+8. **Missing App Routes, Auth Lifecycle & UI/UX Production Basics (UI/AI Opinion):**
+   - *Verified Missing Routes (`frontend/src/router.tsx`):*
+     - **Public / Legal:** `/` Public Landing/Pitch page, `/privacy` & `/terms` (mandatory for Google OAuth production verification), `/status/:slug`, and a clean Footer (legal, contact/feedback, version).
+     - **Auth Lifecycle:** `/auth/callback` (OAuth2), `/verify-email` (OTP/email check), `/forgot-password` & `/reset-password` (Resend), and a `GuestRoute` guard so logged-in users visiting `/login` or `/register` auto-redirect to `/monitors`.
+     - **Account & Onboarding:** `/onboarding` (first-time setup), `/settings` or `/profile` (profile edit, password change, active sessions / sign out all devices, account delete, BYOK key, hashed recovery code), and `/invite/:token` (team invites).
+     - **Error States:** Dedicated `404 Not Found` page (instead of silent `* -> /monitors` redirect), React **Error Boundary** (prevents white-screen crashes), and `/login?reason=expired` clear session-expiry banner.
+   - *Verified Missing Frontend Polish (`frontend/index.html`, `index.css`, `public/`):*
+     - **Branding & SEO:** `favicon.svg`/`ico`, OpenGraph & Twitter share cards (`og:title`, `og:description`, `og:image`), `robots.txt`, and mobile PWA `manifest.json`.
+     - **UX Essentials:** Manual Dark/Light theme switcher button (CSS variables already support both), inline form validation polish, skeleton loaders, global Offline/Backend-Reconnecting banner, mobile responsive audit (diff & table overflow fixes), and Monitor/Incident `JSON`/`CSV` export.
+     - **Optional Design Tooling (Mobbin Plugin):** Note that the Antigravity Marketplace **Mobbin** plugin (`antigravity-plugins-partners/plugin/mobbin`) exists as an optional tool for real-app screen patterns & responsive UI redesigns (or build a custom responsive-UI Antigravity skill later).
+
+---
+
+## Master Website Audit Gap Tracker (Verified Against `WEBSITE_MASTER_CHECKLIST.md`)
+
+> **Scope Audited:** Part 1 (Universal Web App Core, §§1–8) + Module D1 (SaaS Web App). Modules A (Messaging), B (Social Media), C (Video Streaming), and D2 (E-Commerce) are `[-]` Not Applicable.
+> **Already Implemented & Verified (`[x]`):** Rotating SHA-256 hashed refresh tokens, generic login errors, password min `8`/max `72` (`AuthDtos.java`), strict tenant ownership checks (`SecurityActor`), bounded LRU in-memory caches (`MAX_SEEN_EVENTS = 1024`), Redis distributed cache + mutation invalidation, TanStack Query cache clear on logout, explicit CORS allowlist, SSRF guard + AES-256-GCM + parameterized JPA, Flyway migrations, `/actuator/health`, OTLP metrics/traces, `ConfirmDialog` safeguards, and value-free PII stripping.
+
+### `[P0]` Launch Blockers (`[ ]` Missing / `[~]` Needs Hardening)
+1. `[~]` **Session Token Storage (`frontend/src/shared/store/authStore.ts`):** `accessToken` & `refreshToken` are currently persisted in `localStorage`. Move refresh token to an **`HttpOnly; Secure; SameSite=Lax/Strict` cookie** and keep `accessToken` in memory only.
+2. `[ ]` **Auth Brute-Force Protection (`MutationRateLimitFilter.java`):** Rate limiter currently only guards JWT-authenticated requests. Add **per-IP + per-account rate limiting** (with `429` + `Retry-After` / progressive backoff) on `/api/v1/auth/login`, `/register`, and `/refresh`.
+3. `[~]` **Password Hashing Cost (`NimbusSecurityConfig.java:63`):** Upgrade `BCryptPasswordEncoder(10)` to cost **`>= 12`** (or `Argon2id`) and enforce timing-safe comparison for future reset/OTP tokens.
+4. `[ ]` **Email Verification & Password Reset Flows (`AuthController.java`, `router.tsx`):** Add `/verify-email` (hashed expirable token + resend cooldown) and `/forgot-password` + `/reset-password` (single-use hashed token, revoke all active sessions on reset, send Resend security email).
+5. `[~]` **Security Headers & TLS/HSTS (`NimbusSecurityConfig.java`):** Explicitly configure `Content-Security-Policy`, `Strict-Transport-Security` (prod HTTPS), `Referrer-Policy`, `Permissions-Policy`, and `Retry-After` headers on `429` responses.
+6. `[ ]` **Legal & Cookie Compliance (`/privacy`, `/terms`, Cookie Banner):** Add `/privacy`, `/terms`, and a granular Cookie Consent banner (block GA4/analytics until opt-in + footer "Cookie Settings" trigger).
+7. `[ ]` **Error Boundaries & Fallback Pages (`router.tsx`, `main.tsx`):** Add React Error Boundary, real `404 Not Found`, `403`, and `500` fallback screens (replacing silent `* -> /monitors` redirect).
+8. `[~]` **Async UI & Form UX (`frontend/src/features/**`):** Add layout-matched loading skeletons, global Offline/Reconnecting banner, password show/hide toggle + `autocomplete` attributes, unsaved-changes leave warning, and `320px` mobile overflow/tap-target (`>= 44px`) audit.
+9. `[ ]` **Centralized Error Monitoring & DB Readiness:** Add frontend/backend crash tracking (e.g., Sentry / Grafana Faro), verify `/readyz` readiness probe (DB + Redis), and document Neon backup/restore test procedure.
+
+### `[P1]` Production Essentials (`[ ]` / `[~]`)
+1. `[ ]` **OAuth2 Social Login + Optional MFA/Passkeys:** Google & GitHub via `spring-boot-starter-oauth2-client` (PKCE + `state`/`nonce` + verified email) and optional TOTP/Passkeys + hashed recovery codes (see Feature 8).
+2. `[ ]` **Account & Session Management (`/settings` / `/profile`):** Active sessions list (device/IP/last active, revoke single / "Sign out all devices"), self-serve account deletion, re-auth for password/email change, and `JSON`/`CSV` data export.
+3. `[ ]` **Global Footer, Trust & Utility Pages:** Full footer (links, copyright, status, legal), `/security` + `/.well-known/security.txt`, Contact/FAQ pages, and email unsubscribe + `List-Unsubscribe` header on Resend emails.
+4. `[ ]` **SEO, Metadata & Icons (`frontend/public/`, `index.html`):** Per-route `<title>`/`description`/`canonical` (`noindex` on private routes), OpenGraph + Twitter share cards, `robots.txt`, `sitemap.xml`, and full favicon/PWA icon set.
+5. `[~]` **Accessibility (WCAG 2.1 AA) & Caching/Ops Polish:** Skip-to-main link, modal focus-trap/restoration, `prefers-reduced-motion`, route-level lazy code splitting (`React.lazy`), automated `npm audit` / Dependabot CI, DNS SPF/DKIM/DMARC for Resend custom domain, and Kafka DLQ + graceful `SIGTERM` shutdown verification.
+6. `[ ]` **SaaS Team Controls (Module D1 — Phase B/C):** Workspace switcher, email invites with RBAC, scoped API keys (hashed + prefix-only), Activity/Audit logs, and interactive onboarding checklist (see Features 4 & 6).
+
+### `[P2]` Polish & Scale
+1. `[ ]` **Power UX & Scale:** Command Palette (`Cmd/Ctrl+K`), Changelog page, zero-FOUC Light/Dark/System theme toggle, locale/timezone formatting, JSON-LD structured data, CDN edge caching for public pages, and feature-flag kill switches / full CI-CD rollback workflow.
+
+---
+
+## Blocked / Cannot Upgrade Right Now — Explicit Constraints for Future AI Agents
+
+> [!WARNING]
+> **DO NOT attempt to implement or "fix" the items below automatically without checking with Sumeet first.** Each item is blocked by a concrete hosting, free-tier, domain, credential, or hardware constraint documented here so future AI agents understand *why* it was deferred.
+
+| Item / Upgrade | Why It Cannot Be Done Right Now (Verified Constraint) | Unblock Condition |
+| :--- | :--- | :--- |
+| **24/7 Always-On Backend Hosting** | Free card-less PaaS hosts sleep on idle (Render `15m`, Koyeb `1h`), stopping `LeaseWorker` and Kafka consumers. Always-on free VMs (OCI/GCP/Fly.io) require a valid non-prepaid card or paid VPS (`$4–$7/mo`). | Sumeet provides card-backed VM (OCI/GCP) or paid VPS. |
+| **Public Transactional Emails, SPF/DKIM/DMARC, Public Email Verify & Reset** | Resend Free sandbox (`onboarding@resend.dev`) only delivers to owner's email. Sending auth/alert emails to arbitrary public users requires a DNS-verified custom domain. | Sumeet connects a custom domain & verifies DNS in Resend. |
+| **Production HTTPS, HSTS, `Secure` Cookies & Live Google/GitHub OAuth2** | Local dev runs on `http://localhost` (no TLS/domain), and Google OAuth production approval requires a live HTTPS domain, `/privacy` + `/terms`, and manually created OAuth Client ID/Secrets. | Domain + HTTPS deploy + OAuth credentials added to `.env`. |
+| **Zero Cold-Start Neon Postgres (`suspend_timeout_seconds = -1`)** | Neon Free Tier enforces auto-suspend (~5 min idle), causing occasional slow wake-ups (observed `72.8s` after 18h idle; localhost uses 3×1m Hikari retry workaround in `application.yaml`). | Paid Neon plan or continuous 24/7 production worker traffic. |
+| **Redis Streams / High-Frequency Redis Polling** | Upstash Redis Free Tier has a hard **`500,000 commands/month`** cap (throws errors if exceeded). Continuous `XREADGROUP` polling would exhaust quota quickly. | Stay on Aiven Free Kafka (or Spring events/Postgres outbox on tiny RAM); never use Upstash for Redis Streams. |
+| **Multi-Region Probes, Edge CDN Caching & Paid Billing (Module D1 Billing)** | Requires multi-region cloud workers, production CDN, and merchant gateway/tax setup — premature during localhost / Phase A Pitch stage. | Phase C (Public Market Launch). |
+| **Local Heavy Infrastructure (Keycloak, Self-Hosted Kafka/ELK, Local Docker on `C:`)** | Host machine `C:` drive has limited free space (`~16 GB`); all caches/Docker data must stay on `D:` drive and stateful services stay on cloud free tiers. | Keep auth in Spring Security + Neon; redirect any local tooling to `D:`. |
+| **Explicitly Rejected by Sumeet (Do Not Propose/Add)** | **Telegram alerts**, **WebSocket push alerts** (use lightweight SSE if needed), **Spring Boot downgrade to EOL `3.3.x`/`3.5.x`**, and **Supabase Auth / Clerk** (vendor/project limits + duplicate user DB). | Owner explicitly reverses decision. |
+
+
+
+
+
 
 
