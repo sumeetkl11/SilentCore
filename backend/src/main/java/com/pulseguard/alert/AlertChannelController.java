@@ -11,6 +11,8 @@ import com.pulseguard.common.PulseGuardException.ErrorCode;
 import com.pulseguard.common.SecurityActor;
 import com.pulseguard.common.SsrfGuard;
 import com.pulseguard.common.TelemetryMeters;
+import com.pulseguard.workspace.WorkspaceAccessService;
+import com.pulseguard.workspace.WorkspaceMemberEntity.WorkspaceRole;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -45,25 +48,31 @@ public class AlertChannelController {
     private final ResendEmailClient resendEmailClient;
     private final WebhookAlertClient webhookAlertClient;
     private final TelemetryMeters telemetryMeters;
+    private final WorkspaceAccessService workspaceAccessService;
 
     public AlertChannelController(
             AlertChannelRepository channelRepository,
             SsrfGuard ssrfGuard,
             ResendEmailClient resendEmailClient,
             WebhookAlertClient webhookAlertClient,
-            TelemetryMeters telemetryMeters) {
+            TelemetryMeters telemetryMeters,
+            WorkspaceAccessService workspaceAccessService) {
         this.channelRepository = channelRepository;
         this.ssrfGuard = ssrfGuard;
         this.resendEmailClient = resendEmailClient;
         this.webhookAlertClient = webhookAlertClient;
         this.telemetryMeters = telemetryMeters;
+        this.workspaceAccessService = workspaceAccessService;
     }
 
     @GetMapping
-    @Transactional(readOnly = true)
-    public List<AlertChannelDto> list(@AuthenticationPrincipal Jwt jwt) {
-        UUID userId = SecurityActor.currentUserId(jwt);
-        return channelRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
+    @Transactional
+    public List<AlertChannelDto> list(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(value = WorkspaceAccessService.HEADER_WORKSPACE_ID, required = false) String wsHeader) {
+        UUID wsId = workspaceAccessService.resolveWorkspace(
+                SecurityActor.currentUserId(jwt), WorkspaceAccessService.parseWorkspaceHeader(wsHeader), WorkspaceRole.VIEWER).workspaceId();
+        return channelRepository.findByWorkspaceIdOrderByCreatedAtDesc(wsId).stream()
                 .map(AlertChannelDto::from)
                 .toList();
     }
@@ -72,22 +81,30 @@ public class AlertChannelController {
     @Transactional
     public ResponseEntity<AlertChannelDto> create(
             @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(value = WorkspaceAccessService.HEADER_WORKSPACE_ID, required = false) String wsHeader,
             @Valid @RequestBody CreateAlertChannelRequest request) {
         UUID userId = SecurityActor.currentUserId(jwt);
+        UUID wsId = workspaceAccessService.resolveWorkspace(
+                userId, WorkspaceAccessService.parseWorkspaceHeader(wsHeader), WorkspaceRole.EDITOR).workspaceId();
         String destination = validateDestination(request.channelType(), request.destination());
         int cooldown = request.cooldownMinutes() != null ? request.cooldownMinutes() : DEFAULT_COOLDOWN_MINUTES;
         if (cooldown < 5 || cooldown > 1440) {
             throw validation("cooldownMinutes", "cooldownMinutes must be between 5 and 1440");
         }
-        AlertChannelEntity saved = channelRepository.save(new AlertChannelEntity(
-                userId, request.channelType(), destination, cooldown, true, Instant.now()));
+        AlertChannelEntity channel = new AlertChannelEntity(
+                userId, request.channelType(), destination, cooldown, true, Instant.now());
+        channel.setWorkspaceId(wsId);
+        AlertChannelEntity saved = channelRepository.save(channel);
         return ResponseEntity.status(HttpStatus.CREATED).body(AlertChannelDto.from(saved));
     }
 
     @PostMapping("/{id}/test")
-    public TestAlertResponse test(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    public TestAlertResponse test(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(value = WorkspaceAccessService.HEADER_WORKSPACE_ID, required = false) String wsHeader,
+            @PathVariable UUID id) {
         UUID userId = SecurityActor.currentUserId(jwt);
-        AlertChannelEntity channel = findOwned(userId, id);
+        AlertChannelEntity channel = findOwned(userId, WorkspaceAccessService.parseWorkspaceHeader(wsHeader), id, WorkspaceRole.EDITOR);
         AlertPayload sample = new AlertPayload(
                 null, UUID.randomUUID(), userId, "PulseGuard Test Channel",
                 "TEST", "INFO", "Test notification from PulseGuard", Instant.now());
@@ -101,14 +118,27 @@ public class AlertChannelController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
-    public void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        AlertChannelEntity channel = findOwned(SecurityActor.currentUserId(jwt), id);
+    public void delete(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(value = WorkspaceAccessService.HEADER_WORKSPACE_ID, required = false) String wsHeader,
+            @PathVariable UUID id) {
+        AlertChannelEntity channel = findOwned(
+                SecurityActor.currentUserId(jwt), WorkspaceAccessService.parseWorkspaceHeader(wsHeader), id, WorkspaceRole.EDITOR);
         channelRepository.delete(channel);
     }
 
-    private AlertChannelEntity findOwned(UUID userId, UUID id) {
-        return channelRepository.findByIdAndUserId(id, userId)
+    private AlertChannelEntity findOwned(UUID userId, UUID workspaceId, UUID id, WorkspaceRole minRole) {
+        AlertChannelEntity ch = channelRepository.findById(id)
                 .orElseThrow(() -> new PulseGuardException(ErrorCode.NOT_FOUND, "Alert channel not found"));
+        if (workspaceId != null && !workspaceId.equals(ch.getWorkspaceId())) {
+            throw new PulseGuardException(ErrorCode.NOT_FOUND, "Alert channel not found");
+        }
+        if (ch.getWorkspaceId() != null) {
+            workspaceAccessService.requireResourceRole(userId, ch.getWorkspaceId(), minRole);
+        } else if (!userId.equals(ch.getUserId())) {
+            throw new PulseGuardException(ErrorCode.NOT_FOUND, "Alert channel not found");
+        }
+        return ch;
     }
 
     private String validateDestination(ChannelType type, String raw) {

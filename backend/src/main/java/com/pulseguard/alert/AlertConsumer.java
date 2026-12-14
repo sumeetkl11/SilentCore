@@ -100,7 +100,11 @@ public class AlertConsumer {
     }
 
     public void dispatch(AlertPayload alert) {
-        List<AlertChannelEntity> channels = channelRepository.findByUserIdAndEnabledTrue(alert.userId());
+        UUID wsId = alert.monitorId() == null ? null
+                : monitorRepository.findById(alert.monitorId()).map(MonitorEntity::getWorkspaceId).orElse(null);
+        List<AlertChannelEntity> channels = wsId != null
+                ? channelRepository.findByWorkspaceIdAndEnabledTrue(wsId)
+                : channelRepository.findByUserIdAndEnabledTrue(alert.userId());
         if (channels.isEmpty()) {
             return;
         }

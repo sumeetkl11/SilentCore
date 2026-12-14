@@ -13,4 +13,10 @@ public interface AlertChannelRepository extends JpaRepository<AlertChannelEntity
     List<AlertChannelEntity> findByUserIdAndEnabledTrue(UUID userId);
 
     Optional<AlertChannelEntity> findByIdAndUserId(UUID id, UUID userId);
+
+    List<AlertChannelEntity> findByWorkspaceIdOrderByCreatedAtDesc(UUID workspaceId);
+
+    List<AlertChannelEntity> findByWorkspaceIdAndEnabledTrue(UUID workspaceId);
+
+    Optional<AlertChannelEntity> findByIdAndWorkspaceId(UUID id, UUID workspaceId);
 }
