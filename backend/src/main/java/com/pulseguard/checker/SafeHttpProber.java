@@ -2,20 +2,27 @@ package com.pulseguard.checker;
 
 import com.pulseguard.checker.CheckResultEntity.CheckOutcome;
 import com.pulseguard.checker.TlsCertExtractor.TlsInfo;
+import com.pulseguard.common.PinnedHttpClientFactory;
 import com.pulseguard.common.PulseGuardException;
 import com.pulseguard.common.SsrfGuard;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
+import jakarta.annotation.PreDestroy;
+import org.apache.hc.client5.http.HttpHostConnectException;
+import org.apache.hc.client5.http.classic.methods.*;
+import org.apache.hc.client5.http.config.RequestConfig;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.client5.http.protocol.HttpClientContext;
+import org.apache.hc.core5.http.*;
+import org.apache.hc.core5.http.io.entity.StringEntity;
+import org.apache.hc.core5.util.Timeout;
+import org.springframework.beans.factory.annotation.*;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.SSLException;
+import javax.net.ssl.*;
 import java.io.*;
-import java.net.ConnectException;
-import java.net.http.*;
+import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.time.*;
 import java.util.*;
@@ -23,7 +30,7 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @Service
-public class SafeHttpProber {
+public class SafeHttpProber implements AutoCloseable {
 
     public static final int MAX_BODY_BYTES = 1_048_576;
     public static final int MIN_TIMEOUT_MS = 500;
@@ -61,8 +68,8 @@ public class SafeHttpProber {
     private final SsrfGuard ssrfGuard;
     private final JsonMapper jsonMapper;
     private final boolean allowLocalChaosInDev;
-    private final SSLContext sslContext;
     private final Clock clock;
+    private final CloseableHttpClient httpClient;
 
     @Autowired
     public SafeHttpProber(
@@ -75,8 +82,8 @@ public class SafeHttpProber {
         this.ssrfGuard = Objects.requireNonNull(ssrfGuard, "ssrfGuard is required");
         this.jsonMapper = Objects.requireNonNull(jsonMapper, "jsonMapper is required");
         this.allowLocalChaosInDev = allowLocalChaosInDev;
-        this.sslContext = sslContext;
         this.clock = Objects.requireNonNull(clock, "clock is required");
+        this.httpClient = PinnedHttpClientFactory.buildClient(sslContext, 64, 16, MAX_CONNECT_TIMEOUT_MS, MAX_TIMEOUT_MS);
     }
 
     public ProbeOutcome probe(ProbeRequest request) {
@@ -90,61 +97,55 @@ public class SafeHttpProber {
         if (resolved.addresses().isEmpty()) {
             return failure(CheckOutcome.SSRF_BLOCKED, null, 0, TlsInfo.EMPTY, "SSRF_BLOCKED");
         }
-        int readTimeoutMs = Math.clamp(request.timeoutMs(), MIN_TIMEOUT_MS, MAX_TIMEOUT_MS);
-        HttpClient.Builder builder = HttpClient.newBuilder()
-                .followRedirects(HttpClient.Redirect.NEVER)
-                .connectTimeout(Duration.ofMillis(Math.min(MAX_CONNECT_TIMEOUT_MS, readTimeoutMs)));
-        if (sslContext != null) {
-            builder.sslContext(sslContext);
-        }
-        return executeProbe(builder, resolved, request, readTimeoutMs);
+        return executeProbe(resolved, request, Math.clamp(request.timeoutMs(), MIN_TIMEOUT_MS, MAX_TIMEOUT_MS));
     }
 
-    private ProbeOutcome executeProbe(
-            HttpClient.Builder clientBuilder, SsrfGuard.ResolvedTarget resolved, ProbeRequest request, int readTimeoutMs) {
+    private ProbeOutcome executeProbe(SsrfGuard.ResolvedTarget resolved, ProbeRequest request, int readTimeoutMs) {
         long startNanos = System.nanoTime();
         AtomicBoolean bodyTimedOut = new AtomicBoolean(false);
-        Integer status = null;
-        TlsInfo tls = TlsInfo.EMPTY;
-        try (HttpClient client = clientBuilder.build()) {
-            HttpResponse<InputStream> response = client.send(
-                    buildHttpRequest(resolved, request, readTimeoutMs), HttpResponse.BodyHandlers.ofInputStream());
-            status = response.statusCode();
-            tls = TlsCertExtractor.extract(response.sslSession().orElse(null), clock);
-            if (contentLengthExceedsCap(response.headers())) {
-                abort(client, response.body());
-                return failure(CheckOutcome.BODY_TOO_LARGE, status, elapsedMs(startNanos), tls, "BODY_TOO_LARGE");
-            }
-            byte[] bodyBytes = readCappedBody(client, response.body(), is2xx(status) && request.captureSchemaAst(),
-                    readTimeoutMs - elapsedMs(startNanos), bodyTimedOut);
-            if (bodyTimedOut.get()) {
-                return failure(CheckOutcome.TIMEOUT, status, elapsedMs(startNanos), tls, "TIMEOUT");
-            }
-            return bodyBytes == null
-                    ? failure(CheckOutcome.BODY_TOO_LARGE, status, elapsedMs(startNanos), tls, "BODY_TOO_LARGE")
-                    : buildOutcome(status, elapsedMs(startNanos), tls, bodyBytes, request);
-        } catch (HttpTimeoutException ex) {
-            return failure(CheckOutcome.TIMEOUT, status, elapsedMs(startNanos), tls, "TIMEOUT");
+        HttpUriRequestBase httpReq = buildHttpRequest(resolved, request, readTimeoutMs);
+        HttpClientContext context = HttpClientContext.create();
+        Integer[] statusHolder = new Integer[1];
+        TlsInfo[] tlsHolder = {TlsInfo.EMPTY};
+        try {
+            return PinnedHttpClientFactory.withPinnedTargetIo(resolved, () -> httpClient.execute(httpReq, context,
+                    res -> handleResponse(httpReq, context, res, request, readTimeoutMs, startNanos, bodyTimedOut, statusHolder, tlsHolder)));
+        } catch (SocketTimeoutException ex) {
+            return failure(CheckOutcome.TIMEOUT, statusHolder[0], elapsedMs(startNanos), tlsHolder[0], "TIMEOUT");
         } catch (IOException ex) {
-            if (bodyTimedOut.get()) {
-                return failure(CheckOutcome.TIMEOUT, status, elapsedMs(startNanos), tls, "TIMEOUT");
-            }
+            if (bodyTimedOut.get()) return failure(CheckOutcome.TIMEOUT, statusHolder[0], elapsedMs(startNanos), tlsHolder[0], "TIMEOUT");
             String code = ex instanceof SSLException ? "TLS_ERROR"
-                    : (ex instanceof ConnectException ? "CONNECT_FAILED" : "NETWORK_ERROR");
-            return failure(CheckOutcome.NETWORK_ERROR, status, elapsedMs(startNanos), tls, code);
-        } catch (InterruptedException ex) {
-            Thread.currentThread().interrupt();
-            return failure(CheckOutcome.NETWORK_ERROR, status, elapsedMs(startNanos), tls, "INTERRUPTED");
+                    : (ex instanceof ConnectException || ex instanceof HttpHostConnectException ? "CONNECT_FAILED" : "NETWORK_ERROR");
+            return failure(CheckOutcome.NETWORK_ERROR, statusHolder[0], elapsedMs(startNanos), tlsHolder[0], code);
         }
+    }
+
+    private ProbeOutcome handleResponse(
+            HttpUriRequestBase httpReq, HttpClientContext context, ClassicHttpResponse response, ProbeRequest request,
+            int readTimeoutMs, long startNanos, AtomicBoolean bodyTimedOut, Integer[] statusHolder, TlsInfo[] tlsHolder) throws IOException {
+        int status = response.getCode();
+        statusHolder[0] = status;
+        TlsInfo tls = TlsCertExtractor.extract(context.getSSLSession(), clock);
+        tlsHolder[0] = tls;
+        if (contentLengthExceedsCap(response)) {
+            abort(httpReq, null);
+            return failure(CheckOutcome.BODY_TOO_LARGE, status, elapsedMs(startNanos), tls, "BODY_TOO_LARGE");
+        }
+        HttpEntity entity = response.getEntity();
+        InputStream in = entity == null ? InputStream.nullInputStream() : entity.getContent();
+        byte[] bodyBytes = readCappedBody(httpReq, in, is2xx(status) && request.captureSchemaAst(),
+                readTimeoutMs - elapsedMs(startNanos), bodyTimedOut);
+        if (bodyTimedOut.get()) return failure(CheckOutcome.TIMEOUT, status, elapsedMs(startNanos), tls, "TIMEOUT");
+        return bodyBytes == null
+                ? failure(CheckOutcome.BODY_TOO_LARGE, status, elapsedMs(startNanos), tls, "BODY_TOO_LARGE")
+                : buildOutcome(status, elapsedMs(startNanos), tls, bodyBytes, request);
     }
 
     private ProbeOutcome buildOutcome(int status, int latencyMs, TlsInfo tls, byte[] bodyBytes, ProbeRequest request) {
         if (status >= 300 && status < 400) {
             return failure(CheckOutcome.HTTP_ERROR, status, latencyMs, tls, status == 304 ? "HTTP_304" : "REDIRECT_BLOCKED");
         }
-        if (!is2xx(status)) {
-            return failure(CheckOutcome.HTTP_ERROR, status, latencyMs, tls, "HTTP_" + status);
-        }
+        if (!is2xx(status)) return failure(CheckOutcome.HTTP_ERROR, status, latencyMs, tls, "HTTP_" + status);
         JsonNode parsedJson = request.captureSchemaAst() ? parseJsonOrNull(bodyBytes) : null;
         boolean nonJson = request.captureSchemaAst() && parsedJson == null;
         boolean slow = latencyMs >= request.degradedLatencyMs();
@@ -164,25 +165,17 @@ public class SafeHttpProber {
     }
 
     private static byte[] readCappedBody(
-            HttpClient client, InputStream in, boolean buffer, long remainingMs, AtomicBoolean timedOut) throws IOException {
-        if (remainingMs <= 0) {
-            timedOut.set(true);
-            abort(client, in);
-            return null;
-        }
+            HttpUriRequestBase httpReq, InputStream in, boolean buffer, long remainingMs, AtomicBoolean timedOut) throws IOException {
+        if (remainingMs <= 0) { timedOut.set(true); abort(httpReq, in); return null; }
         ScheduledFuture<?> deadline = TIMEOUT_SCHEDULER.schedule(() -> {
             timedOut.set(true);
-            abort(client, in);
+            abort(httpReq, in);
         }, remainingMs, TimeUnit.MILLISECONDS);
         try (in) {
             ByteArrayOutputStream out = buffer ? new ByteArrayOutputStream() : null;
             byte[] chunk = new byte[STREAM_CHUNK_BYTES];
             for (int total = 0, n; (n = in.read(chunk)) != -1; ) {
-                total += n;
-                if (total > MAX_BODY_BYTES) {
-                    abort(client, in);
-                    return null;
-                }
+                if ((total += n) > MAX_BODY_BYTES) { abort(httpReq, in); return null; }
                 if (out != null) out.write(chunk, 0, n);
             }
             return out != null ? out.toByteArray() : new byte[0];
@@ -191,41 +184,48 @@ public class SafeHttpProber {
         }
     }
 
-    private static HttpRequest buildHttpRequest(SsrfGuard.ResolvedTarget resolved, ProbeRequest req, int readTimeoutMs) {
-        HttpRequest.Builder builder = HttpRequest.newBuilder(resolved.uri()).timeout(Duration.ofMillis(readTimeoutMs));
+    private static HttpUriRequestBase buildHttpRequest(SsrfGuard.ResolvedTarget resolved, ProbeRequest req, int readTimeoutMs) {
+        HttpUriRequestBase httpReq = "POST".equals(req.httpMethod()) ? new HttpPost(resolved.uri()) : new HttpGet(resolved.uri());
+        if (httpReq instanceof HttpPost post) {
+            post.setEntity(new StringEntity(req.requestBody() == null ? "" : req.requestBody(), StandardCharsets.UTF_8));
+        }
+        int connectMs = Math.min(MAX_CONNECT_TIMEOUT_MS, readTimeoutMs);
+        httpReq.setConfig(RequestConfig.custom()
+                .setConnectionRequestTimeout(Timeout.ofMilliseconds(connectMs))
+                .setResponseTimeout(Timeout.ofMilliseconds(readTimeoutMs))
+                .setRedirectsEnabled(false).build());
         req.headers().forEach((k, v) -> {
             if (k != null && !k.isBlank() && v != null && !RESTRICTED_HEADERS.contains(k.trim().toLowerCase(Locale.ROOT))) {
-                builder.header(k.trim(), v);
+                httpReq.addHeader(k.trim(), v);
             }
         });
-        return ("POST".equals(req.httpMethod())
-                ? builder.POST(HttpRequest.BodyPublishers.ofString(req.requestBody() == null ? "" : req.requestBody(), StandardCharsets.UTF_8))
-                : builder.GET()).build();
+        return httpReq;
     }
 
     private ProbeOutcome failure(CheckOutcome outcome, Integer status, int latencyMs, TlsInfo tls, String errorCode) {
-        return new ProbeOutcome(outcome, status, latencyMs, tls.daysRemaining(), errorCode, null, false, clock.instant(),
-                tls.issuer(), tls.expiresAt());
+        TlsInfo safeTls = tls == null ? TlsInfo.EMPTY : tls;
+        return new ProbeOutcome(outcome, status, latencyMs, safeTls.daysRemaining(), errorCode, null, false, clock.instant(),
+                safeTls.issuer(), safeTls.expiresAt());
     }
 
-    private static boolean contentLengthExceedsCap(HttpHeaders headers) {
-        try {
-            return headers.firstValueAsLong("content-length").orElse(0L) > MAX_BODY_BYTES;
-        } catch (NumberFormatException ex) {
-            return false;
-        }
+    private static boolean contentLengthExceedsCap(ClassicHttpResponse response) {
+        Header h = response.getFirstHeader("Content-Length");
+        if (h == null || h.getValue() == null) return false;
+        try { return Long.parseLong(h.getValue().trim()) > MAX_BODY_BYTES; } catch (NumberFormatException ex) { return false; }
     }
 
-    private static void abort(HttpClient client, InputStream in) {
-        try { in.close(); } catch (IOException ignored) {}
-        client.shutdownNow();
+    private static void abort(HttpUriRequestBase httpReq, InputStream in) {
+        httpReq.cancel();
+        if (in != null) { try { in.close(); } catch (IOException ignored) {} }
     }
 
     private static int elapsedMs(long startNanos) {
         return (int) Math.clamp(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos), 0L, 15_000L);
     }
 
-    private static boolean is2xx(int statusCode) {
-        return statusCode >= 200 && statusCode < 300;
-    }
+    private static boolean is2xx(int statusCode) { return statusCode >= 200 && statusCode < 300; }
+
+    @PreDestroy
+    @Override
+    public void close() { try { httpClient.close(); } catch (IOException ignored) {} }
 }
