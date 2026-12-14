@@ -10,7 +10,9 @@ import { SkeletonCard } from "../../shared/ui/SkeletonCard";
 import { StatCard } from "../../shared/ui/StatCard";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { exportCsv, exportJson, type CsvColumn } from "../../shared/utils/exportData";
+import { useMonitorGroups } from "../workspaces/useWorkspaces";
 import { MonitorFormModal } from "./MonitorFormModal";
+import { MonitorGroupCards } from "./MonitorGroupCards";
 import { formatInterval, useCheckNow, useDeleteMonitor, useMonitorsList, useUpdateMonitor } from "./useMonitors";
 
 const HEALTH_STATES: Array<{ value: HealthState | ""; label: string }> = [
@@ -49,6 +51,7 @@ export function MonitorsPage() {
 
   const [deleteTarget, setDeleteTarget] = useState<MonitorSummaryDto | null>(null);
   const monitorsQuery = useMonitorsList({ state: healthStateFilter, presetMode: presetFilter });
+  const groupsQuery = useMonitorGroups();
   const checkNow = useCheckNow();
   const updateMonitor = useUpdateMonitor();
   const deleteMonitor = useDeleteMonitor();
@@ -109,6 +112,8 @@ export function MonitorsPage() {
         <StatCard label="Needs attention" value={attentionCount} tone={attentionCount > 0 ? "danger" : "default"} subtext="Degraded or down" />
         <StatCard label="10m Keep-Alive" value={keepAliveCount} subtext="600s sleep prevention" />
       </div>
+
+      <MonitorGroupCards groups={groupsQuery.data ?? []} monitors={monitors} />
 
       <search className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-[220px] flex-1">
