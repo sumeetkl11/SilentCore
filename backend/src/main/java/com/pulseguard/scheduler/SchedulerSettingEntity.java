@@ -16,6 +16,9 @@ public class SchedulerSettingEntity {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
+    @Column(name = "workspace_id")
+    private UUID workspaceId;
+
     @Column(name = "scheduler_enabled", nullable = false)
     private boolean schedulerEnabled = true;
 
@@ -33,6 +36,14 @@ public class SchedulerSettingEntity {
 
     public UUID getUserId() {
         return userId;
+    }
+
+    public UUID getWorkspaceId() {
+        return workspaceId;
+    }
+
+    public void setWorkspaceId(UUID workspaceId) {
+        this.workspaceId = workspaceId;
     }
 
     public boolean isSchedulerEnabled() {
