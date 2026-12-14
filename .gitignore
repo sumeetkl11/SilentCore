@@ -7,11 +7,9 @@ certs/
 *.p12
 *.jks
 
-# Agent / IDE local state
+# Agent / IDE / Personal local state
 .agents/
-.claude/
-.worktrees/
-docs/03-claude-handoff.md
+.local/
 .idea/
 *.iml
 .vscode/

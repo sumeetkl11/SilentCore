@@ -49,10 +49,10 @@ flowchart TD
 
 PulseGuard is engineered using **GitHub Spec Kit** with every library version and cloud constraint verified before implementation. See the [Documentation Index](docs/README.md) for the full layout:
 
-- [Documentation Index & Roadmap](docs/README.md)
-- [Research & Live Verification Lock](docs/01-research-verification.md)
-- [Technical Architecture & Shared Catalog](docs/02-architecture-and-contracts.md)
-- [Future Plans & Roadmap](docs/future_plans.md)
+- [Documentation Index](docs/README.md)
+- [Research & Live Verification Lock](docs/architecture/01-research-verification.md)
+- [Technical Architecture & Shared Catalog](docs/architecture/02-architecture-and-contracts.md)
+- [Future Plans & Roadmap](future_plans.md)
 - [Project Constitution](.specify/memory/constitution.md)
 - [Feature Specification](docs/specs/001-silent-failure-monitor/spec.md)
 - [Implementation Plan](docs/specs/001-silent-failure-monitor/plan.md)
@@ -99,7 +99,7 @@ npm run dev
 
 ## Project Status
 
-- [x] Stage 1: Research, Verification & Architecture Lock (`docs/01-research-verification.md`)
+- [x] Stage 1: Research, Verification & Architecture Lock (`docs/architecture/01-research-verification.md`)
 - [x] Stage 2: Full Spec Kit Blueprint, Contracts & Swarm Task Graph
 - [x] Stage 3: Cloud Free-Tier Infrastructure Provisioned (Neon, Upstash, Aiven Kafka, Resend, Gemini)
 - [x] Stage 4: Parallel Swarm Implementation (`T001`–`T029` complete & verified)

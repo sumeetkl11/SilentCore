@@ -14,6 +14,10 @@ spring:
       idle-timeout: 60000
       max-lifetime: 240000
       keepalive-time: 0
+      # Localhost workaround for Neon Free cold-starts after long idle (3 x 1-minute retries = 180s).
+      # TODO(production): Improve for production deployment (e.g., always-on compute / Neon pooler / startup probe). See docs/future_plans.md (Problem 4).
+      connection-timeout: 60000
+      initialization-fail-timeout: 180000
   jpa:
     open-in-view: false
     hibernate:
