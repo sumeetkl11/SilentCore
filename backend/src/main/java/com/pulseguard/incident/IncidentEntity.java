@@ -37,6 +37,9 @@ public class IncidentEntity {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
+    @Column(name = "workspace_id")
+    private UUID workspaceId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "kind", nullable = false, length = 24)
     private IncidentKind kind;
@@ -107,6 +110,8 @@ public class IncidentEntity {
     public UUID getId() { return id; }
     public UUID getMonitorId() { return monitorId; }
     public UUID getUserId() { return userId; }
+    public UUID getWorkspaceId() { return workspaceId; }
+    public void setWorkspaceId(UUID workspaceId) { this.workspaceId = workspaceId; }
     public IncidentKind getKind() { return kind; }
     public IncidentSeverity getSeverity() { return severity; }
     public IncidentStatus getStatus() { return status; }

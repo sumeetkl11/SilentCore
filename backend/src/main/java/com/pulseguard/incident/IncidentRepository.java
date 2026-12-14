@@ -15,6 +15,8 @@ public interface IncidentRepository extends JpaRepository<IncidentEntity, UUID> 
 
     Optional<IncidentEntity> findByIdAndUserId(UUID id, UUID userId);
 
+    Optional<IncidentEntity> findByIdAndWorkspaceId(UUID id, UUID workspaceId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<IncidentEntity> findFirstByMonitorIdAndKindAndStatusInOrderByOpenedAtDesc(
             UUID monitorId,
@@ -34,6 +36,17 @@ public interface IncidentRepository extends JpaRepository<IncidentEntity, UUID> 
 
     List<IncidentEntity> findByUserIdAndStatusAndKindOrderByOpenedAtDesc(
             UUID userId,
+            IncidentStatus status,
+            IncidentKind kind);
+
+    List<IncidentEntity> findByWorkspaceIdOrderByOpenedAtDesc(UUID workspaceId);
+
+    List<IncidentEntity> findByWorkspaceIdAndStatusOrderByOpenedAtDesc(UUID workspaceId, IncidentStatus status);
+
+    List<IncidentEntity> findByWorkspaceIdAndKindOrderByOpenedAtDesc(UUID workspaceId, IncidentKind kind);
+
+    List<IncidentEntity> findByWorkspaceIdAndStatusAndKindOrderByOpenedAtDesc(
+            UUID workspaceId,
             IncidentStatus status,
             IncidentKind kind);
 }
