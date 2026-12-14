@@ -151,7 +151,7 @@ public class DriftConsumer implements LeaseWorker.DriftCheckProbe {
                     monitor.getId(), monitor.getUserId(), IncidentKind.SCHEMA_DRIFT,
                     incidentSev, buildSummary(monitor.getName(), classification), diffJson, candidateJson);
 
-            evictDashboardCache(monitor.getUserId());
+            evictDashboardCache(monitor.getWorkspaceId(), monitor.getUserId());
             publishDriftEventFailOpen(new DriftEvent(
                     UUID.randomUUID(), incident.getId(), monitor.getId(), monitor.getUserId(),
                     monitor.getName(), sev, classification.diffFingerprint(), classification.changes(), now));
@@ -159,12 +159,13 @@ public class DriftConsumer implements LeaseWorker.DriftCheckProbe {
         return DriftSeverity.valueOf(sev.name());
     }
 
-    private void evictDashboardCache(UUID userId) {
+    private void evictDashboardCache(UUID workspaceId, UUID userId) {
         StringRedisTemplate redis = redisTemplateProvider.getIfAvailable();
         if (redis == null) {
             return;
         }
         try {
+            if (workspaceId != null) redis.delete("pulseguard:dash:ws:" + workspaceId);
             redis.delete(CACHE_PREFIX + userId);
         } catch (DataAccessException ex) {
             log.warn("Failed to evict dashboard cache for user {}", userId, ex);
