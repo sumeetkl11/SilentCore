@@ -5,6 +5,8 @@ import com.pulseguard.common.PulseGuardException.ErrorCode;
 import com.pulseguard.incident.IncidentEntity.IncidentKind;
 import com.pulseguard.incident.IncidentEntity.IncidentSeverity;
 import com.pulseguard.incident.IncidentEntity.IncidentStatus;
+import com.pulseguard.workspace.WorkspaceAccessService;
+import com.pulseguard.workspace.WorkspaceActivityService;
 import jakarta.persistence.EntityManager;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
@@ -25,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import(IncidentService.class)
+@Import({IncidentService.class, WorkspaceAccessService.class, WorkspaceActivityService.class})
 @ActiveProfiles("test")
 class IncidentServiceTest {
 
