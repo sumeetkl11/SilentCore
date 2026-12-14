@@ -5,6 +5,7 @@ import com.pulseguard.checker.CheckEvents.CheckResultEvent;
 import com.pulseguard.checker.CheckEvents.DriftEvent;
 import com.pulseguard.checker.CheckResultEntity.DriftSeverity;
 import com.pulseguard.checker.LeaseWorker;
+import com.pulseguard.common.ConsumerSupport;
 import com.pulseguard.common.TelemetryMeters;
 import com.pulseguard.drift.SchemaDriftClassifier.DriftClassification;
 import com.pulseguard.drift.SchemaDriftClassifier.StructuralDiffItem;
@@ -17,7 +18,6 @@ import com.pulseguard.monitor.MonitorRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -28,8 +28,6 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -41,7 +39,6 @@ import java.util.UUID;
 public class DriftConsumer implements LeaseWorker.DriftCheckProbe {
 
     private static final Logger log = LoggerFactory.getLogger(DriftConsumer.class);
-    private static final String CACHE_PREFIX = "pulseguard:dash:";
     private static final int LEARNING_TARGET_SAMPLES = 5;
     private static final int MAX_SEEN_EVENTS = 1024;
 
@@ -54,13 +51,7 @@ public class DriftConsumer implements LeaseWorker.DriftCheckProbe {
     private final ObjectProvider<StringRedisTemplate> redisTemplateProvider;
     private final ObjectProvider<KafkaTemplate<String, String>> kafkaTemplateProvider;
     private final JsonMapper jsonMapper;
-    private final Map<UUID, Boolean> processedEventIds = Collections.synchronizedMap(
-            new LinkedHashMap<>(256, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<UUID, Boolean> eldest) {
-                    return size() > MAX_SEEN_EVENTS;
-                }
-            });
+    private final Map<UUID, Boolean> processedEventIds = ConsumerSupport.newBoundedEventDedupMap(MAX_SEEN_EVENTS);
 
     public DriftConsumer(
             MonitorRepository monitorRepository,
@@ -151,25 +142,12 @@ public class DriftConsumer implements LeaseWorker.DriftCheckProbe {
                     monitor.getId(), monitor.getUserId(), IncidentKind.SCHEMA_DRIFT,
                     incidentSev, buildSummary(monitor.getName(), classification), diffJson, candidateJson);
 
-            evictDashboardCache(monitor.getWorkspaceId(), monitor.getUserId());
+            ConsumerSupport.evictDashboardCache(redisTemplateProvider, monitor.getWorkspaceId(), monitor.getUserId(), log);
             publishDriftEventFailOpen(new DriftEvent(
                     UUID.randomUUID(), incident.getId(), monitor.getId(), monitor.getUserId(),
                     monitor.getName(), sev, classification.diffFingerprint(), classification.changes(), now));
         }
         return DriftSeverity.valueOf(sev.name());
-    }
-
-    private void evictDashboardCache(UUID workspaceId, UUID userId) {
-        StringRedisTemplate redis = redisTemplateProvider.getIfAvailable();
-        if (redis == null) {
-            return;
-        }
-        try {
-            if (workspaceId != null) redis.delete("pulseguard:dash:ws:" + workspaceId);
-            redis.delete(CACHE_PREFIX + userId);
-        } catch (DataAccessException ex) {
-            log.warn("Failed to evict dashboard cache for user {}", userId, ex);
-        }
     }
 
     private void publishDriftEventFailOpen(DriftEvent event) {
