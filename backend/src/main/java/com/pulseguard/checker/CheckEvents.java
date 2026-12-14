@@ -34,21 +34,25 @@ public final class CheckEvents {
             CheckOutcome outcome,
             String errorCode,
             SchemaAstNode inferredSampleAst,
-            boolean nonJsonBody
+            boolean nonJsonBody,
+            String sslIssuer,
+            Instant sslExpiresAt,
+            String probeRegion
     ) {
         public CheckResultEvent(
-                UUID eventId,
-                UUID monitorId,
-                UUID userId,
-                Instant checkedAt,
-                Integer statusCode,
-                int latencyMs,
-                Integer sslDaysRemaining,
-                CheckOutcome outcome,
-                String errorCode,
-                SchemaAstNode inferredSampleAst) {
+                UUID eventId, UUID monitorId, UUID userId, Instant checkedAt,
+                Integer statusCode, int latencyMs, Integer sslDaysRemaining,
+                CheckOutcome outcome, String errorCode, SchemaAstNode inferredSampleAst) {
             this(eventId, monitorId, userId, checkedAt, statusCode, latencyMs, sslDaysRemaining,
-                    outcome, errorCode, inferredSampleAst, false);
+                    outcome, errorCode, inferredSampleAst, false, null, null, "PRIMARY");
+        }
+
+        public CheckResultEvent(
+                UUID eventId, UUID monitorId, UUID userId, Instant checkedAt,
+                Integer statusCode, int latencyMs, Integer sslDaysRemaining,
+                CheckOutcome outcome, String errorCode, SchemaAstNode inferredSampleAst, boolean nonJsonBody) {
+            this(eventId, monitorId, userId, checkedAt, statusCode, latencyMs, sslDaysRemaining,
+                    outcome, errorCode, inferredSampleAst, nonJsonBody, null, null, "PRIMARY");
         }
     }
 
@@ -86,7 +90,8 @@ public final class CheckEvents {
             CheckOutcome outcome,
             DriftSeverity driftSeverity,
             String errorCode,
-            Instant checkedAt
+            Instant checkedAt,
+            String probeRegion
     ) {
         public static CheckResultDto from(CheckResultEntity entity) {
             return new CheckResultDto(
@@ -97,7 +102,8 @@ public final class CheckEvents {
                     entity.getOutcome(),
                     entity.getDriftSeverity(),
                     entity.getErrorCode(),
-                    entity.getCheckedAt());
+                    entity.getCheckedAt(),
+                    entity.getProbeRegion());
         }
     }
 
