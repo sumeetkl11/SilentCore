@@ -1,3 +1,6 @@
+server:
+  forward-headers-strategy: ${PULSEGUARD_FORWARD_HEADERS_STRATEGY:none}
+
 spring:
   application:
     name: pulseguard
