@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import { isRouteErrorResponse, Link, useRouteError } from "react-router";
+import { reportClientError } from "../analytics/errorReporting";
 
 interface FallbackProps {
   title: string;
@@ -79,8 +80,8 @@ export class CrashBoundary extends Component<CrashBoundaryProps, CrashBoundarySt
     }
   }
 
-  componentDidCatch(_error: Error, _info: ErrorInfo): void {
-    // Intentionally swallow verbose stack traces from end-user UI.
+  componentDidCatch(error: Error, _info: ErrorInfo): void {
+    reportClientError(error, "crash-boundary");
   }
 
   render(): ReactNode {
