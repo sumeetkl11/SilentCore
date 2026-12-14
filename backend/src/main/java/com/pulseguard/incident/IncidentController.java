@@ -14,6 +14,9 @@ import com.pulseguard.incident.IncidentEntity.IncidentSeverity;
 import com.pulseguard.incident.IncidentEntity.IncidentStatus;
 import com.pulseguard.monitor.MonitorEntity;
 import com.pulseguard.monitor.MonitorRepository;
+import com.pulseguard.workspace.WorkspaceAccessService;
+import com.pulseguard.workspace.WorkspaceActivityLogEntity.ActionType;
+import com.pulseguard.workspace.WorkspaceActivityService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import org.slf4j.Logger;
@@ -26,6 +29,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -52,6 +56,7 @@ public class IncidentController {
     private final ObjectProvider<IncidentMemoryService> memoryServiceProvider;
     private final ObjectProvider<AlertDeliveryRepository> deliveryRepositoryProvider;
     private final ObjectProvider<AlertChannelRepository> channelRepositoryProvider;
+    private final ObjectProvider<WorkspaceActivityService> activityServiceProvider;
 
     @Autowired
     public IncidentController(
@@ -59,25 +64,30 @@ public class IncidentController {
             MonitorRepository monitorRepository,
             ObjectProvider<IncidentMemoryService> memoryServiceProvider,
             ObjectProvider<AlertDeliveryRepository> deliveryRepositoryProvider,
-            ObjectProvider<AlertChannelRepository> channelRepositoryProvider) {
+            ObjectProvider<AlertChannelRepository> channelRepositoryProvider,
+            ObjectProvider<WorkspaceActivityService> activityServiceProvider) {
         this.incidentService = incidentService;
         this.monitorRepository = monitorRepository;
         this.memoryServiceProvider = memoryServiceProvider;
         this.deliveryRepositoryProvider = deliveryRepositoryProvider;
         this.channelRepositoryProvider = channelRepositoryProvider;
+        this.activityServiceProvider = activityServiceProvider;
     }
 
     @GetMapping
     public List<IncidentSummaryDto> list(
             @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(value = WorkspaceAccessService.HEADER_WORKSPACE_ID, required = false) String wsHeader,
             @RequestParam(required = false) IncidentStatus status,
             @RequestParam(required = false) IncidentKind kind) {
         UUID userId = SecurityActor.currentUserId(jwt);
-        List<IncidentEntity> incidents = incidentService.listForUser(userId, status, kind);
-        if (incidents.isEmpty()) {
-            return List.of();
-        }
-        Map<UUID, String> monitorNames = monitorRepository.findAllByUserIdOrderByCreatedAtDesc(userId).stream()
+        UUID wsId = WorkspaceAccessService.parseWorkspaceHeader(wsHeader);
+        List<IncidentEntity> incidents = incidentService.listForWorkspace(userId, wsId, status, kind);
+        if (incidents.isEmpty()) return List.of();
+        List<MonitorEntity> monitors = wsId != null
+                ? monitorRepository.findAllByWorkspaceIdOrderByCreatedAtDesc(wsId)
+                : monitorRepository.findAllByUserIdOrderByCreatedAtDesc(userId);
+        Map<UUID, String> monitorNames = monitors.stream()
                 .collect(Collectors.toMap(MonitorEntity::getId, MonitorEntity::getName, (a, b) -> a));
         return incidents.stream()
                 .map(i -> IncidentSummaryDto.from(i, monitorNames.getOrDefault(i.getMonitorId(), UNKNOWN_MONITOR)))
@@ -85,26 +95,30 @@ public class IncidentController {
     }
 
     @GetMapping("/{id}")
-    public IncidentDetailDto get(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    public IncidentDetailDto get(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(value = WorkspaceAccessService.HEADER_WORKSPACE_ID, required = false) String wsHeader,
+            @PathVariable UUID id) {
         UUID userId = SecurityActor.currentUserId(jwt);
-        IncidentEntity incident = incidentService.getOwnedIncident(userId, id);
+        IncidentEntity incident = incidentService.getWorkspaceIncident(userId, WorkspaceAccessService.parseWorkspaceHeader(wsHeader), id);
         return buildDetailDto(userId, incident);
     }
 
     @PostMapping("/{id}/resolve")
     public IncidentDetailDto resolve(
             @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(value = WorkspaceAccessService.HEADER_WORKSPACE_ID, required = false) String wsHeader,
             @PathVariable UUID id,
             @Valid @RequestBody(required = false) ResolveIncidentRequest request) {
         UUID userId = SecurityActor.currentUserId(jwt);
         String note = request == null ? null : request.resolutionNote();
-        IncidentEntity resolved = incidentService.resolveOwnedIncident(userId, id, note);
+        IncidentEntity resolved = incidentService.resolveWorkspaceIncident(
+                userId, WorkspaceAccessService.parseWorkspaceHeader(wsHeader), id, note);
+        activityServiceProvider.ifAvailable(svc -> svc.record(
+                resolved.getWorkspaceId(), userId, ActionType.INCIDENT_RESOLVED, "Resolved incident: " + resolved.getSummary()));
         memoryServiceProvider.ifAvailable(svc -> {
-            try {
-                svc.embedResolvedIncident(resolved);
-            } catch (RuntimeException ex) {
-                log.warn("Fail-open incident memory embedding skipped for {}", resolved.getId(), ex);
-            }
+            try { svc.embedResolvedIncident(resolved); }
+            catch (RuntimeException ex) { log.warn("Fail-open incident memory embedding skipped for {}", resolved.getId(), ex); }
         });
         return buildDetailDto(userId, resolved);
     }
@@ -112,7 +126,7 @@ public class IncidentController {
     private IncidentDetailDto buildDetailDto(UUID userId, IncidentEntity incident) {
         String monitorName = resolveMonitorName(userId, incident.getMonitorId());
         List<SimilarIncidentDto> similar = loadSimilarIncidents(userId, incident);
-        List<IncidentDeliveryDto> deliveries = loadDeliveries(userId, incident.getId());
+        List<IncidentDeliveryDto> deliveries = loadDeliveries(userId, incident);
         return IncidentDetailDto.from(incident, monitorName, similar, deliveries);
     }
 
@@ -129,17 +143,20 @@ public class IncidentController {
         }
     }
 
-    private List<IncidentDeliveryDto> loadDeliveries(UUID userId, UUID incidentId) {
+    private List<IncidentDeliveryDto> loadDeliveries(UUID userId, IncidentEntity incident) {
         AlertDeliveryRepository deliveryRepo = deliveryRepositoryProvider.getIfAvailable();
         AlertChannelRepository channelRepo = channelRepositoryProvider.getIfAvailable();
         if (deliveryRepo == null || channelRepo == null) {
             return List.of();
         }
-        List<AlertDeliveryEntity> rows = deliveryRepo.findByIncidentIdOrderByAttemptedAtDesc(incidentId);
+        List<AlertDeliveryEntity> rows = deliveryRepo.findByIncidentIdOrderByAttemptedAtDesc(incident.getId());
         if (rows.isEmpty()) {
             return List.of();
         }
-        Map<UUID, AlertChannelEntity> channels = channelRepo.findByUserIdOrderByCreatedAtDesc(userId).stream()
+        List<AlertChannelEntity> channelRows = incident.getWorkspaceId() != null
+                ? channelRepo.findByWorkspaceIdOrderByCreatedAtDesc(incident.getWorkspaceId())
+                : channelRepo.findByUserIdOrderByCreatedAtDesc(userId);
+        Map<UUID, AlertChannelEntity> channels = channelRows.stream()
                 .collect(Collectors.toMap(AlertChannelEntity::getId, ch -> ch, (a, b) -> a));
         return rows.stream().map(d -> {
             AlertChannelEntity ch = channels.get(d.getAlertChannelId());
@@ -160,7 +177,7 @@ public class IncidentController {
     }
 
     private String resolveMonitorName(UUID userId, UUID monitorId) {
-        return monitorRepository.findByIdAndUserId(monitorId, userId)
+        return monitorRepository.findById(monitorId)
                 .map(MonitorEntity::getName)
                 .orElse(UNKNOWN_MONITOR);
     }
