@@ -73,10 +73,13 @@ public class IncidentMemoryService {
         EmbeddingResult result = embedded.get();
         Instant now = Instant.now();
         IncidentMemoryEntity entity = memoryRepository.findByIncidentId(incident.getId()).orElse(null);
+        UUID wsId = incident.getWorkspaceId();
         if (entity == null) {
             entity = new IncidentMemoryEntity(incident.getId(), incident.getUserId(), memoryText, result.vector(), now);
+            entity.setWorkspaceId(wsId);
         } else {
             entity.updateMemory(memoryText, result.vector());
+            entity.setWorkspaceId(wsId);
         }
         memoryRepository.save(entity);
         recordEmbedUsage(incident.getUserId(), incident.getId(), OperationType.INCIDENT_EMBED, result, startNs, now);
@@ -100,19 +103,23 @@ public class IncidentMemoryService {
         recordEmbedUsage(userId, target.getId(), OperationType.SIMILARITY_QUERY, result, startNs, Instant.now());
 
         UUID excludeId = target.getId() != null ? target.getId() : NO_EXCLUDE_ID;
+        UUID wsId = target.getWorkspaceId();
         if (pgVectorEnabled) {
-            List<SimilarMemoryProjection> rows = memoryRepository.findTop3SimilarPgVector(
-                    userId, excludeId, toVectorLiteral(result.vector()));
+            List<SimilarMemoryProjection> rows = wsId != null
+                    ? memoryRepository.findTop3SimilarPgVector(wsId, excludeId, toVectorLiteral(result.vector()))
+                    : memoryRepository.findTop3SimilarLegacyPgVector(userId, excludeId, toVectorLiteral(result.vector()));
             return rows.stream()
                     .map(r -> new SimilarIncidentDto(
                             r.getIncidentId(), r.getSummary(), r.getResolutionNote(), r.getSimilarityScore(), r.getResolvedAt()))
                     .toList();
         }
-        return findTop3InJvm(userId, excludeId, result.vector());
+        return findTop3InJvm(userId, wsId, excludeId, result.vector());
     }
 
-    private List<SimilarIncidentDto> findTop3InJvm(UUID userId, UUID excludeId, float[] queryVec) {
-        List<IncidentMemoryEntity> candidates = memoryRepository.findByUserIdAndIncidentIdNot(userId, excludeId);
+    private List<SimilarIncidentDto> findTop3InJvm(UUID userId, UUID workspaceId, UUID excludeId, float[] queryVec) {
+        List<IncidentMemoryEntity> candidates = workspaceId != null
+                ? memoryRepository.findByWorkspaceIdAndIncidentIdNot(workspaceId, excludeId)
+                : memoryRepository.findByUserIdAndWorkspaceIdIsNullAndIncidentIdNot(userId, excludeId);
         if (candidates.isEmpty()) {
             return List.of();
         }
