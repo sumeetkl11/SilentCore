@@ -41,20 +41,30 @@ export interface UserDto {
   email: string;
   displayName: string;
   monitorQuota: number;
+  emailVerified?: boolean;
+  oauthProvider?: string | null;
   createdAt: string;
 }
 
 export interface AuthSessionDto {
   accessToken: string;
-  refreshToken: string;
   expiresInSeconds: number;
   user: UserDto;
 }
 
 export interface RefreshResponseDto {
   accessToken: string;
-  refreshToken: string;
   expiresInSeconds: number;
+}
+
+export interface ActiveSessionDto {
+  id: string;
+  userAgent: string | null;
+  ipSummary: string | null;
+  createdAt: string;
+  lastUsedAt: string | null;
+  expiresAt: string;
+  current: boolean;
 }
 
 export interface SchedulerStatusDto {
@@ -107,6 +117,8 @@ export interface MonitorSummaryDto {
   latestDriftSeverity?: DriftSeverity;
   lastLatencyMs?: number | null;
   nextCheckAt: string;
+  groupId?: string | null;
+  roleLabel?: string | null;
 }
 
 export interface MonitorDetailDto extends MonitorSummaryDto {
@@ -220,7 +232,7 @@ export interface AlertChannelDto {
 export interface AiUsageLogDto {
   id: string;
   incidentId: string | null;
-  operationType: "DRIFT_EXPLAIN" | "INCIDENT_EMBED" | "SIMILARITY_QUERY";
+  operationType: "DRIFT_EXPLAIN" | "INCIDENT_EMBED" | "SIMILARITY_QUERY" | "ASSISTANT_CHAT";
   modelName: string;
   promptTokens: number;
   completionTokens: number;
