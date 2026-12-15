@@ -56,6 +56,6 @@ services:
       - key: GOOGLE_API_KEY
         sync: false
       - key: PULSEGUARD_CORS_ORIGIN
-        value: https://silentcore.vercel.app
+        value: https://silentcore-ops.vercel.app
       - key: PULSEGUARD_APP_BASE_URL
-        value: https://silentcore.vercel.app
+        value: https://silentcore-ops.vercel.app
