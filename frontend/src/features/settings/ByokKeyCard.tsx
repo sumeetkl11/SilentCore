@@ -34,9 +34,9 @@ export function ByokKeyCard() {
             <KeyRound className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
           </div>
           <div>
-            <h2 className="text-base font-medium text-[var(--pg-text)]">Own Gemini API Key (BYOK)</h2>
+            <h2 className="text-base font-medium text-[var(--pg-text)]">Own LLM API Key (BYOK)</h2>
             <p className="mt-1 text-sm text-[var(--pg-text-secondary)]">
-              Bring your own Google AI Studio key for full quota control. Encrypted at rest with AES-256-GCM and never shown in plaintext again.
+              Provide any LLM API key (OpenAI, Gemini, Anthropic, or compatible providers) for full quota control. Encrypted at rest with AES-256-GCM and never shown in plaintext again.
             </p>
           </div>
         </div>
@@ -60,7 +60,7 @@ export function ByokKeyCard() {
         >
           <span className="flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
-            <span>{error instanceof Error ? error.message : "Unable to load saved Gemini key status."}</span>
+            <span>{error instanceof Error ? error.message : "Unable to load saved AI API key status."}</span>
           </span>
           <button
             type="button"
@@ -92,17 +92,17 @@ export function ByokKeyCard() {
 
       <form onSubmit={handleSubmit} className="space-y-3">
         <div>
-          <label htmlFor="byok-gemini-key" className="block text-xs font-medium text-[var(--pg-text-secondary)]">
-            {configured ? "Replace saved Gemini API key" : "Gemini API key"}
+          <label htmlFor="byok-llm-key" className="block text-xs font-medium text-[var(--pg-text-secondary)]">
+            {configured ? "Replace saved LLM API key" : "LLM API key (any provider)"}
           </label>
           <div className="mt-1.5 flex flex-col gap-2 sm:flex-row sm:items-center">
             <div className="relative min-w-0 flex-1">
               <input
-                id="byok-gemini-key"
+                id="byok-llm-key"
                 type={showInput ? "text" : "password"}
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                placeholder="AIza..."
+                placeholder="sk-... / AIza... / any provider API key"
                 autoComplete="off"
                 spellCheck={false}
                 minLength={16}
@@ -128,15 +128,15 @@ export function ByokKeyCard() {
             </button>
           </div>
           <p className="mt-1.5 text-xs text-[var(--pg-text-muted)]">
-            Without a personal key, SilentCore provides 10 free AI Assistant requests per day using the server key.
+            Without a personal key, PulseGuard provides 10 free AI Assistant requests per day using the server key.
           </p>
         </div>
       </form>
 
       <ConfirmDialog
         open={confirmRemove}
-        title="Remove saved Gemini API key?"
-        description="SilentCore will delete the encrypted key immediately and fall back to the free 10/day server assistant allowance."
+        title="Remove saved AI API key?"
+        description="PulseGuard will delete the encrypted key immediately and fall back to the free 10/day server assistant allowance."
         confirmLabel="Remove key"
         destructive
         busy={deleteKey.isPending}
