@@ -7,6 +7,7 @@ import com.google.genai.types.EmbedContentResponse;
 import com.google.genai.types.GenerateContentConfig;
 import com.google.genai.types.GenerateContentResponse;
 import com.google.genai.types.GenerateContentResponseUsageMetadata;
+import com.google.genai.types.HttpOptions;
 import com.google.genai.types.Part;
 import com.google.genai.types.Schema;
 import com.google.genai.types.Type;
@@ -77,10 +78,13 @@ public class GeminiClientAdapter {
     private final int embeddingDimensions;
     private final JsonMapper jsonMapper;
 
+    private static final int AI_HTTP_TIMEOUT_MS = 20_000;
+    private static final HttpOptions TIMEOUT_OPTIONS = HttpOptions.builder().timeout(AI_HTTP_TIMEOUT_MS).build();
+
     @Autowired
     public GeminiClientAdapter(
             @Value("${pulseguard.ai.api-key:}") String apiKey,
-            @Value("${pulseguard.ai.model:gemini-4-hydrogen}") String model,
+            @Value("${pulseguard.ai.model:gemini-2.5-flash}") String model,
             @Value("${pulseguard.ai.embedding-model:gemini-embedding-001}") String embeddingModel,
             @Value("${pulseguard.ai.embedding-dimensions:768}") int embeddingDimensions,
             JsonMapper jsonMapper) {
@@ -89,7 +93,7 @@ public class GeminiClientAdapter {
         this.embeddingDimensions = embeddingDimensions;
         this.jsonMapper = jsonMapper;
         this.client = (apiKey != null && !apiKey.isBlank())
-                ? Client.builder().apiKey(apiKey.trim()).build()
+                ? Client.builder().apiKey(apiKey.trim()).httpOptions(TIMEOUT_OPTIONS).build()
                 : null;
     }
 
@@ -139,14 +143,21 @@ public class GeminiClientAdapter {
         if (!usingByok && !isEnabled()) {
             throw new PulseGuardException(
                     ErrorCode.AI_DISABLED,
-                    "AI assistant is disabled because no Gemini API key is configured");
+                    "AI assistant is disabled because no LLM API key is configured");
         }
-        GenerateContentConfig config = GenerateContentConfig.builder()
-                .systemInstruction(Content.fromParts(Part.fromText(systemPrompt)))
-                .maxOutputTokens(1024)
-                .temperature(0.2f)
-                .build();
         try {
+            if (usingByok) {
+                String trimmedKey = optionalUserApiKey.trim();
+                var provider = MultiProviderLlmClient.detectProvider(trimmedKey);
+                if (provider != MultiProviderLlmClient.Provider.GEMINI) {
+                    return MultiProviderLlmClient.call(provider, trimmedKey, systemPrompt, userContextJson);
+                }
+            }
+            GenerateContentConfig config = GenerateContentConfig.builder()
+                    .systemInstruction(Content.fromParts(Part.fromText(systemPrompt)))
+                    .maxOutputTokens(1024)
+                    .temperature(0.2f)
+                    .build();
             GenerateContentResponse response;
             if (usingByok) {
                 try (Client byokClient = openByokClient(optionalUserApiKey.trim())) {
@@ -157,7 +168,7 @@ public class GeminiClientAdapter {
             }
             String text = response.text();
             if (text == null || text.isBlank()) {
-                throw new PulseGuardException(ErrorCode.AI_DISABLED, "Gemini assistant returned an empty response");
+                throw new PulseGuardException(ErrorCode.AI_DISABLED, "AI assistant returned an empty response");
             }
             GenerateContentResponseUsageMetadata usage = response.usageMetadata().orElse(null);
             int promptTokens = usage != null ? usage.promptTokenCount().orElse(0) : 0;
@@ -167,16 +178,16 @@ public class GeminiClientAdapter {
             throw ex;
         } catch (RuntimeException ex) {
             // Never log exception messages or URLs that might embed a BYOK key.
-            log.warn("Gemini assistant call failed (byok={}): {}", usingByok, ex.getClass().getSimpleName());
+            log.warn("LLM assistant call failed (byok={}): {}", usingByok, ex.getClass().getSimpleName());
             String safeMessage = usingByok
-                    ? "Gemini request using your saved API key failed; verify the key and quota in Settings"
-                    : "Gemini assistant request failed; core monitoring remains unaffected";
+                    ? "LLM request using your saved API key failed; verify the key and quota in Settings"
+                    : "AI assistant request failed or timed out; core monitoring remains unaffected";
             throw new PulseGuardException(ErrorCode.AI_DISABLED, safeMessage);
         }
     }
 
     Client openByokClient(String trimmedApiKey) {
-        return Client.builder().apiKey(trimmedApiKey).build();
+        return Client.builder().apiKey(trimmedApiKey).httpOptions(TIMEOUT_OPTIONS).build();
     }
 
     GenerateContentResponse executeGenerateContent(Client target, String prompt, GenerateContentConfig config) {
