@@ -106,8 +106,8 @@ public class AlertChannelController {
         UUID userId = SecurityActor.currentUserId(jwt);
         AlertChannelEntity channel = findOwned(userId, WorkspaceAccessService.parseWorkspaceHeader(wsHeader), id, WorkspaceRole.EDITOR);
         AlertPayload sample = new AlertPayload(
-                null, UUID.randomUUID(), userId, "SilentCore Test Channel",
-                "TEST", "INFO", "Test notification from SilentCore", Instant.now());
+                null, UUID.randomUUID(), userId, "PulseGuard Test Channel",
+                "TEST", "INFO", "Test notification from PulseGuard", Instant.now());
         DispatchResult result = channel.getChannelType() == ChannelType.RESEND_EMAIL
                 ? resendEmailClient.send(channel.getDestination(), sample)
                 : webhookAlertClient.send(channel.getDestination(), sample);
