@@ -104,7 +104,7 @@ export function AlertChannelsPage() {
             onBlur={() => setTouched(true)}
             onChange={(e) => setDestination(e.target.value)}
             aria-invalid={Boolean(destinationError)}
-            placeholder={channelType === "RESEND_EMAIL" ? "oncall@example.com" : "https://hooks.example.com/silentcore"}
+            placeholder={channelType === "RESEND_EMAIL" ? "oncall@example.com" : "https://hooks.example.com/pulseguard"}
             className={inputClass}
           />
           {destinationError ? <span className="text-xs text-[var(--pg-danger)]">{destinationError}</span> : null}
