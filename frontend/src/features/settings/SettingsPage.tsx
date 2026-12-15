@@ -43,7 +43,7 @@ export function SettingsPage() {
       <div>
         <h1 className="text-xl font-medium tracking-tight text-[var(--pg-text)]">Settings</h1>
         <p className="mt-1 text-sm text-[var(--pg-text-secondary)]">
-          Manage your optional Bring-Your-Own Gemini API key, active browser sessions, and estimated SilentCore AI activity.
+          Manage your optional Bring-Your-Own LLM API key, active browser sessions, and estimated PulseGuard AI activity.
         </p>
       </div>
 
