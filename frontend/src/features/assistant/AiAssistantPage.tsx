@@ -85,7 +85,7 @@ export function AiAssistantPage() {
             <span>AI assistant</span>
           </h1>
           <p className="mt-1 text-sm text-[var(--pg-text-secondary)]">
-            Scoped diagnostics for your own incidents and plain-language SilentCore setup guidance.
+            Scoped diagnostics for your own incidents and plain-language PulseGuard setup guidance.
           </p>
         </div>
 
@@ -125,7 +125,7 @@ export function AiAssistantPage() {
           className={modeBtn("HELP_GUIDE")}
         >
           <BookOpen className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-          <span>SilentCore Help &amp; Guide</span>
+          <span>PulseGuard Help &amp; Guide</span>
         </button>
       </div>
 
@@ -170,7 +170,7 @@ export function AiAssistantPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-2.5">
-          <label htmlFor="assistant-question" className="sr-only">Ask SilentCore AI Assistant</label>
+          <label htmlFor="assistant-question" className="sr-only">Ask PulseGuard AI Assistant</label>
           <div className="flex flex-col gap-2 sm:flex-row">
             <input
               id="assistant-question"
@@ -197,7 +197,7 @@ export function AiAssistantPage() {
             </button>
           </div>
           <p className="text-xs text-[var(--pg-text-muted)]">
-            Privacy guarantee: only your value-free schema diffs, check status/latency metrics, and SilentCore docs are sent — never raw HTTP bodies or encrypted headers.
+            Privacy guarantee: only your value-free schema diffs, check status/latency metrics, and PulseGuard docs are sent — never raw HTTP bodies or encrypted headers.
           </p>
         </form>
 
