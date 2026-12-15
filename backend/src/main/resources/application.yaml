@@ -134,7 +134,7 @@ pulseguard:
     from-email: ${RESEND_FROM_EMAIL:onboarding@resend.dev}
   ai:
     api-key: ${GOOGLE_API_KEY:}
-    model: ${PULSEGUARD_AI_MODEL:gemini-4-hydrogen}
+    model: ${PULSEGUARD_AI_MODEL:gemini-2.5-flash}
     embedding-model: gemini-embedding-001
     embedding-dimensions: 768
   quotas:
