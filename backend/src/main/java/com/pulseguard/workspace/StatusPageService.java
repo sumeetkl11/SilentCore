@@ -116,10 +116,10 @@ public class StatusPageService {
         String color = "OPERATIONAL".equals(page.overallStatus()) ? "#16a34a"
                 : ("DEGRADED".equals(page.overallStatus()) ? "#d97706" : "#dc2626");
         return """
-                <svg xmlns="http://www.w3.org/2000/svg" width="154" height="20" role="img" aria-label="SilentCore uptime">
+                <svg xmlns="http://www.w3.org/2000/svg" width="154" height="20" role="img" aria-label="PulseGuard uptime">
                   <rect width="78" height="20" rx="3" fill="#18181b"/>
                   <rect x="78" width="76" height="20" rx="3" fill="%s"/>
-                  <text x="39" y="14" fill="#fafafa" font-family="Verdana,sans-serif" font-size="11" text-anchor="middle">silentcore</text>
+                  <text x="39" y="14" fill="#fafafa" font-family="Verdana,sans-serif" font-size="11" text-anchor="middle">pulseguard</text>
                   <text x="116" y="14" fill="#ffffff" font-family="Verdana,sans-serif" font-size="11" font-weight="bold" text-anchor="middle">%s</text>
                 </svg>
                 """.formatted(color, value);
