@@ -128,7 +128,7 @@ export function ByokKeyCard() {
             </button>
           </div>
           <p className="mt-1.5 text-xs text-[var(--pg-text-muted)]">
-            Without a personal key, PulseGuard provides 10 free AI Assistant requests per day using the server key.
+            Without a personal key, SilentCore provides 10 free AI Assistant requests per day using the server key.
           </p>
         </div>
       </form>
@@ -136,7 +136,7 @@ export function ByokKeyCard() {
       <ConfirmDialog
         open={confirmRemove}
         title="Remove saved Gemini API key?"
-        description="PulseGuard will delete the encrypted key immediately and fall back to the free 10/day server assistant allowance."
+        description="SilentCore will delete the encrypted key immediately and fall back to the free 10/day server assistant allowance."
         confirmLabel="Remove key"
         destructive
         busy={deleteKey.isPending}

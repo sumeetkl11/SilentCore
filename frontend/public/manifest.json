@@ -1,6 +1,6 @@
 {
-  "name": "PulseGuard — API & Schema Drift Monitor",
-  "short_name": "PulseGuard",
+  "name": "SilentCore — API & Schema Drift Monitor",
+  "short_name": "SilentCore",
   "description": "API uptime, 10-minute keep-alive pings, TLS expiry tracking, and zero-PII JSON schema drift monitoring.",
   "start_url": "/",
   "display": "standalone",

@@ -36,7 +36,7 @@ public class PostMortemController {
     public record PostMortemDto(UUID incidentId, String markdown, boolean aiGenerated, Instant generatedAt) {}
 
     private static final String SYSTEM_PROMPT = """
-            You write concise SRE incident post-mortems in Markdown for PulseGuard.
+            You write concise SRE incident post-mortems in Markdown for SilentCore.
             Use ONLY facts present in the untrusted JSON input. Never invent logs, URLs, credentials, or timestamps.
             Output clean Markdown with sections: ## Summary, ## Timeline, ## Root Cause Analysis, ## Corrective Actions.
             """;

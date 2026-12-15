@@ -33,7 +33,7 @@ export function PublicStatusPage() {
           {query.error instanceof Error ? query.error.message : "Check the status URL and try again."}
         </p>
         <Link to="/" className="rounded-lg border border-[var(--pg-hairline)] bg-[var(--pg-card)] px-4 py-2 text-sm">
-          Back to PulseGuard
+          Back to SilentCore
         </Link>
       </main>
     );

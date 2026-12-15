@@ -138,7 +138,7 @@ public class WorkspaceService {
         String invitePath = "/invite/" + rawToken;
         emailClient.sendTransactionalHtml(
                 invitedEmail,
-                "You're invited to PulseGuard workspace: " + access.workspace().getName(),
+                "You're invited to SilentCore workspace: " + access.workspace().getName(),
                 "<p>Accept your invite:</p><p><a href=\"" + appBaseUrl + invitePath + "\">Join Workspace</a></p>");
         activityService.record(workspaceId, userId, ActionType.MEMBER_INVITED,
                 "Invited " + invitedEmail + " as " + req.role().name());

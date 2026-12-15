@@ -93,9 +93,9 @@ public class EmailTemplateRenderer {
 
     private String unsubscribe(String url) {
         if (url == null || url.isBlank()) {
-            return "<p class=\"unsubscribe\">You received this alert because you have monitoring configured in PulseGuard.</p>";
+            return "<p class=\"unsubscribe\">You received this alert because you have monitoring configured in SilentCore.</p>";
         }
-        return "<p class=\"unsubscribe\">You received this alert because you have monitoring configured in PulseGuard. " +
+        return "<p class=\"unsubscribe\">You received this alert because you have monitoring configured in SilentCore. " +
                 "<a href=\"" + esc(url) + "\">Manage alerts</a> | <a href=\"" + esc(url) + "\">Unsubscribe</a></p>";
     }
 
@@ -111,7 +111,7 @@ public class EmailTemplateRenderer {
     private String bodyStart() { return "<body>"; }
     private String wrapperStart() { return "<table role=\"presentation\" class=\"wrapper\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\"><tr><td align=\"center\">"; }
     private String cardStart() { return "<table role=\"presentation\" class=\"card\" cellpadding=\"0\" cellspacing=\"0\" width=\"600\">"; }
-    private String header(String monitorName, String badge) { return "<tr><td class=\"header\"><span class=\"logo\">PulseGuard</span>" + badge + "</td></tr>"; }
+    private String header(String monitorName, String badge) { return "<tr><td class=\"header\"><span class=\"logo\">SilentCore</span>" + badge + "</td></tr>"; }
     private String content(String monitorName, String kind, String summary, String meta, String drift, String cta) {
         return "<tr><td class=\"content\"><h1 class=\"monitor-name\">" + monitorName + "</h1>" +
                 "<p class=\"kind\">" + kind + "</p><p class=\"summary\">" + summary + "</p>" + meta + drift + cta + "</td></tr>";
