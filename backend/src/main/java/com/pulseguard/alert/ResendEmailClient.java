@@ -50,7 +50,7 @@ public class ResendEmailClient {
 
     // Backward-compatible constructor for tests
     public ResendEmailClient(String apiKey, String fromEmail, ObjectProvider<Resend> resendProvider) {
-        this(apiKey, fromEmail, "https://silentcore.vercel.app", resendProvider, new EmailTemplateRenderer());
+        this(apiKey, fromEmail, "http://localhost:5173", resendProvider, new EmailTemplateRenderer());
     }
 
     @CircuitBreaker(name = "resendAlert", fallbackMethod = "resendFallback")
@@ -58,7 +58,7 @@ public class ResendEmailClient {
         if (resend == null) {
             return new DispatchResult(DeliveryStatus.FAILED, "Resend API key is not configured");
         }
-        String subject = "[SilentCore " + alert.severity() + "] " + alert.monitorName() + " - " + alert.kind();
+        String subject = "[PulseGuard " + alert.severity() + "] " + alert.monitorName() + " - " + alert.kind();
         String manageAlertsUrl = appBaseUrl + "/alerts";
 
         String html = templateRenderer.renderHtml(alert, manageAlertsUrl);
