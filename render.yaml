@@ -1,0 +1,61 @@
+services:
+  - type: web
+    name: pulseguard-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /actuator/health/liveness
+    envVars:
+      - key: JAVA_TOOL_OPTIONS
+        value: "-Xmx256m -Xms128m -XX:MaxMetaspaceSize=128m -XX:+UseSerialGC"
+      - key: PULSEGUARD_FORWARD_HEADERS_STRATEGY
+        value: native
+      - key: PULSEGUARD_COOKIE_SECURE
+        value: "true"
+      - key: PULSEGUARD_ALLOW_LOCAL_CHAOS
+        value: "false"
+      - key: PULSEGUARD_REQUIRE_VERIFIED_EMAIL
+        value: "false"
+      - key: PULSEGUARD_DEFAULT_MONITOR_QUOTA
+        value: "25"
+      - key: PULSEGUARD_PROBE_REGION
+        value: PRIMARY
+      - key: AIVEN_KAFKA_TRUSTSTORE_PATH
+        value: /etc/secrets/ca.pem
+      - key: PULSEGUARD_AI_MODEL
+        value: gemini-4-hydrogen
+      - key: OTEL_ENABLED
+        value: "false"
+      - key: PULSEGUARD_OAUTH2_ENABLED
+        value: "false"
+      - key: NEON_JDBC_URL
+        sync: false
+      - key: NEON_DIRECT_JDBC_URL
+        sync: false
+      - key: NEON_USERNAME
+        sync: false
+      - key: NEON_PASSWORD
+        sync: false
+      - key: UPSTASH_REDIS_URL
+        sync: false
+      - key: AIVEN_KAFKA_BOOTSTRAP
+        sync: false
+      - key: AIVEN_KAFKA_USERNAME
+        sync: false
+      - key: AIVEN_KAFKA_PASSWORD
+        sync: false
+      - key: PULSEGUARD_JWT_SECRET
+        sync: false
+      - key: PULSEGUARD_HEADERS_AES_KEY_BASE64
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_EMAIL
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: PULSEGUARD_CORS_ORIGIN
+        value: https://pulseguard-pied.vercel.app
+      - key: PULSEGUARD_APP_BASE_URL
+        value: https://pulseguard-pied.vercel.app
