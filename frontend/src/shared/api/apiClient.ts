@@ -104,6 +104,7 @@ async function sendFetch(
     ...options,
     credentials: "include",
     headers,
+    signal: options.signal ?? AbortSignal.timeout(25_000),
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });
 }
