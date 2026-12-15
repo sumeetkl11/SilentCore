@@ -45,7 +45,7 @@ export function CookieConsentBanner() {
         <div className="flex items-start gap-2.5 text-xs leading-relaxed text-[var(--pg-text-secondary)]">
           <Cookie className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pg-accent)]" strokeWidth={1.5} aria-hidden="true" />
           <p>
-            SilentCore uses essential storage for authentication and theme preferences. Optional analytics (GA4) only loads if you opt in.{" "}
+            PulseGuard uses essential storage for authentication and theme preferences. Optional analytics (GA4) only loads if you opt in.{" "}
             <Link to="/privacy" className="font-medium text-[var(--pg-accent)] hover:underline">
               Privacy policy
             </Link>
