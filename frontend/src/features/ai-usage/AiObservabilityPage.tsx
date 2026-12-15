@@ -47,13 +47,13 @@ export function AiObservabilityPage({ embedded = false }: { embedded?: boolean }
         <div>
           {embedded ? (
             <h2 className="text-base font-medium tracking-tight text-[var(--pg-text)]">
-              Estimated SilentCore AI Activity
+              Estimated PulseGuard AI Activity
             </h2>
           ) : (
             <h1 className="text-xl font-medium tracking-tight text-[var(--pg-text)]">AI usage</h1>
           )}
           <p className="mt-1 text-sm text-[var(--pg-text-secondary)]">
-            Estimated SilentCore AI Activity (not live Google Cloud Billing). Tracks token counts, cache hits, and latency.
+            Estimated PulseGuard AI Activity (not live Google Cloud Billing). Tracks token counts, cache hits, and latency.
           </p>
         </div>
 
