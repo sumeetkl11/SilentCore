@@ -71,10 +71,10 @@ public class UserApiKeyService {
             String key = decrypted.get(KEY_MAP_ENTRY);
             return (key == null || key.isBlank()) ? Optional.empty() : Optional.of(key.trim());
         } catch (RuntimeException ex) {
-            log.warn("Failed to decrypt saved BYOK Gemini key for user {}: {}", userId, ex.getClass().getSimpleName());
+            log.warn("Failed to decrypt saved BYOK LLM key for user {}: {}", userId, ex.getClass().getSimpleName());
             throw new PulseGuardException(
                     ErrorCode.AI_DISABLED,
-                    "Saved Gemini API key could not be decrypted; please re-save it in Settings");
+                    "Saved LLM API key could not be decrypted; please re-save it in Settings");
         }
     }
 
@@ -98,14 +98,14 @@ public class UserApiKeyService {
         if (trimmed.length() < MIN_KEY_LEN || trimmed.length() > MAX_KEY_LEN) {
             throw new PulseGuardException(
                     ErrorCode.VALIDATION_FAILED,
-                    "Gemini API key must be between 16 and 256 characters");
+                    "API key must be between 16 and 256 characters");
         }
         for (int i = 0; i < trimmed.length(); i++) {
             char c = trimmed.charAt(i);
             if (c < 0x21 || c > 0x7E) {
                 throw new PulseGuardException(
                         ErrorCode.VALIDATION_FAILED,
-                        "Gemini API key must contain only visible ASCII characters without spaces");
+                        "API key must contain only visible ASCII characters without spaces");
             }
         }
         return trimmed;
