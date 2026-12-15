@@ -158,7 +158,7 @@ public class DriftExplainerService {
 
     private String buildValueFreePrompt(String monitorName, IncidentEntity incident, List<SimilarIncidentDto> similar) {
         StringBuilder sb = new StringBuilder();
-        sb.append("You are SilentCore's SRE drift analyst. Explain the API incident strictly using ONLY the value-free structural facts below.\n");
+        sb.append("You are PulseGuard's SRE drift analyst. Explain the API incident strictly using ONLY the value-free structural facts below.\n");
         sb.append("Never invent field values, endpoints, or causes not supported by the citations.\n\n");
         sb.append("Monitor: ").append(monitorName).append('\n');
         sb.append("Kind: ").append(incident.getKind()).append('\n');
