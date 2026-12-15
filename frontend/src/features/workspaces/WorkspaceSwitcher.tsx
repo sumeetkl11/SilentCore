@@ -9,7 +9,15 @@ import { useActiveWorkspace, useCreateWorkspace, useWorkspacesList } from "./use
 export function WorkspaceSwitcher() {
   const qc = useQueryClient();
   const pushToast = useUiStore((s) => s.pushToast);
-  const { data: workspaces = [] } = useWorkspacesList();
+  const { data: rawWorkspaces = [] } = useWorkspacesList();
+  let seenPersonal = false;
+  const workspaces = rawWorkspaces.filter((w, i, arr) => {
+    if (w.personal) {
+      if (seenPersonal) return false;
+      seenPersonal = true;
+    }
+    return arr.findIndex((x) => x.id === w.id) === i;
+  });
   const active = useActiveWorkspace();
   const setActiveWorkspaceId = useWorkspaceStore((s) => s.setActiveWorkspaceId);
   const createWorkspace = useCreateWorkspace();
