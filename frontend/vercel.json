@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://pulseguard-api.onrender.com/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://pulseguard-api-5bv1.onrender.com/api/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
