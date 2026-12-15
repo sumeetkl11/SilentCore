@@ -1,4 +1,4 @@
-Contact: mailto:security@pulseguard.dev
+Contact: mailto:security@silentcore.dev
 Expires: 2027-12-31T23:59:59Z
 Preferred-Languages: en
 Policy: /security

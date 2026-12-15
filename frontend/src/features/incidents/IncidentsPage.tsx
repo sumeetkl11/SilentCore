@@ -75,7 +75,7 @@ export function IncidentsPage() {
           <button
             type="button"
             disabled={incidents.length === 0}
-            onClick={() => exportCsv(incidents, INCIDENT_CSV_COLUMNS, "pulseguard-incidents")}
+            onClick={() => exportCsv(incidents, INCIDENT_CSV_COLUMNS, "silentcore-incidents")}
             className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[var(--pg-hairline)] bg-[var(--pg-card)] px-3 text-xs font-medium hover:border-[var(--pg-border-strong)] disabled:opacity-45"
           >
             <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
@@ -84,7 +84,7 @@ export function IncidentsPage() {
           <button
             type="button"
             disabled={incidents.length === 0}
-            onClick={() => exportJson(incidents, "pulseguard-incidents")}
+            onClick={() => exportJson(incidents, "silentcore-incidents")}
             className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[var(--pg-hairline)] bg-[var(--pg-card)] px-3 text-xs font-medium hover:border-[var(--pg-border-strong)] disabled:opacity-45"
           >
             <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />

@@ -87,7 +87,7 @@ export function AppShell() {
         <div className="flex items-center justify-between px-2 pt-1">
           <div className="flex items-center gap-2.5">
             <Activity className="h-4 w-4 text-[var(--pg-accent)]" strokeWidth={1.5} aria-hidden="true" />
-            <span className="text-base font-medium tracking-tight">PulseGuard</span>
+            <span className="text-base font-medium tracking-tight">SilentCore</span>
           </div>
           <button type="button" onClick={() => setDrawerOpen(false)} aria-label="Close navigation menu" className="rounded-lg p-1.5 text-[var(--pg-text-muted)] hover:bg-[var(--pg-raised)] hover:text-[var(--pg-text)] lg:hidden">
             <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
@@ -148,7 +148,7 @@ export function AppShell() {
             <button type="button" onClick={() => setDrawerOpen(true)} aria-expanded={drawerOpen} aria-label="Open navigation menu" className="flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-[var(--pg-hairline)] bg-[var(--pg-card)] lg:hidden">
               <Menu className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
             </button>
-            <span className="text-sm font-medium text-[var(--pg-text-secondary)] lg:hidden">PulseGuard</span>
+            <span className="text-sm font-medium text-[var(--pg-text-secondary)] lg:hidden">SilentCore</span>
           </div>
           <div className="flex items-center gap-2.5">
             {schedulerQuery.data?.activeMonitors !== undefined ? (

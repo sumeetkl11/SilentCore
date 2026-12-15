@@ -33,7 +33,7 @@ export function LandingPitchPage() {
         <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-3">
           <Link to="/" className="flex items-center gap-2 text-base font-medium tracking-tight">
             <Activity className="h-4 w-4 text-[var(--pg-accent)]" strokeWidth={1.5} aria-hidden="true" />
-            <span>PulseGuard</span>
+            <span>SilentCore</span>
           </Link>
           <div className="flex items-center gap-3">
             <ThemeToggle />
@@ -62,7 +62,7 @@ export function LandingPitchPage() {
             Catch silent API schema breaks before your frontend does.
           </h1>
           <p className="text-base leading-relaxed text-[var(--pg-text-secondary)]">
-            PulseGuard pairs scheduled HTTP availability checks and 10-minute free-tier keep-alive
+            SilentCore pairs scheduled HTTP availability checks and 10-minute free-tier keep-alive
             pings with zero-PII JSON contract drift detection and an isolated Chaos Simulator.
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-1">

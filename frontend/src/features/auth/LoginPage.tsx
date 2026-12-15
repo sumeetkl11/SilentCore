@@ -79,7 +79,7 @@ export function LoginPage() {
           </div>
           <div>
             <h1 className="text-lg font-medium tracking-tight text-[var(--pg-text)]">
-              Sign in to PulseGuard
+              Sign in to SilentCore
             </h1>
             <p className="text-xs text-[var(--pg-text-secondary)]">
               API uptime, schema drift, and keep-alive monitoring
@@ -203,7 +203,7 @@ export function LoginPage() {
         ) : null}
 
         <p className="mt-5 text-center text-sm text-[var(--pg-text-secondary)]">
-          New to PulseGuard?{" "}
+          New to SilentCore?{" "}
           <Link to="/register" state={location.state} className="font-medium text-[var(--pg-accent)] hover:underline">
             Create an account
           </Link>
