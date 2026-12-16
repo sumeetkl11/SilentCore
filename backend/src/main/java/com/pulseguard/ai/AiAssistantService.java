@@ -50,7 +50,7 @@ public class AiAssistantService {
 
     public record AssistantResponse(
             String answer, AssistantMode mode, UUID incidentId, String modelName,
-            boolean usedByOKKey, Integer dailyRemaining, List<String> citations) {}
+            boolean usedByokKey, Integer dailyRemaining, List<String> citations) {}
 
     private final IncidentService incidentService;
     private final MonitorRepository monitorRepository;

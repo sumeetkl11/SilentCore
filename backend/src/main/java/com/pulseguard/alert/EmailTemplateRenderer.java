@@ -80,7 +80,7 @@ public class EmailTemplateRenderer {
                     .append("<td class=\"drift-td\">").append(esc(item.changeType())).append("</td>")
                     .append("<td class=\"drift-td\">").append(esc(item.expectedType())).append("</td>")
                     .append("<td class=\"drift-td\">").append(esc(item.actualType())).append("</td>")
-                    .append("<td class=\"drift-td\"><span class=\"drift-severity\" style=\"background:\")
+                    .append("<td class=\"drift-td\"><span class=\"drift-severity\" style=\"background:")
                     .append(color).append(";\">").append(esc(item.severity().name())).append("</span></td></tr>");
         }
         return sb.append("</tbody></table>").toString();

@@ -1,9 +1,8 @@
 package com.pulseguard.alert;
 
+import com.pulseguard.alert.AlertDeliveryEntity.DeliveryStatus;
 import com.pulseguard.alert.AlertDtos.AlertPayload;
 import com.pulseguard.alert.AlertDtos.DispatchResult;
-import com.pulseguard.common.PulseGuardException.ErrorCode;
-import com.pulseguard.common.PulseGuardException.ValidationException;
 import com.resend.Resend;
 import com.resend.core.exception.ResendException;
 import com.resend.services.emails.model.CreateEmailOptions;
@@ -51,7 +50,7 @@ public class ResendEmailClient {
 
     // Backward-compatible constructor for tests
     public ResendEmailClient(String apiKey, String fromEmail, ObjectProvider<Resend> resendProvider) {
-        this(apiKey, fromEmail, "http://localhost:5173", resendProvider, new EmailTemplateRenderer());
+        this(apiKey, fromEmail, "https://silentcore.vercel.app", resendProvider, new EmailTemplateRenderer());
     }
 
     @CircuitBreaker(name = "resendAlert", fallbackMethod = "resendFallback")

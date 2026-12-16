@@ -206,7 +206,7 @@ public class DriftExplainerService {
         }
     }
 
-    private static String readRedisCache(String key) {
+    private AiExplanationDto readRedisCache(String key) {
         ValueOperations<String, String> ops = redisTemplate == null ? null : redisTemplate.opsForValue();
         if (ops == null) return null;
         try {
@@ -217,7 +217,7 @@ public class DriftExplainerService {
         }
     }
 
-    private static void writeRedisCache(String key, AiExplanationDto dto) {
+    private void writeRedisCache(String key, AiExplanationDto dto) {
         ValueOperations<String, String> ops = redisTemplate == null ? null : redisTemplate.opsForValue();
         if (ops == null) return;
         try {

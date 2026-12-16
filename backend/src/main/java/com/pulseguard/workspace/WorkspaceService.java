@@ -218,7 +218,7 @@ public class WorkspaceService {
             List<MonitorEntity> children = byGroup.getOrDefault(g.getId(), List.of());
             int up = (int) children.stream().filter(m -> m.getHealthState() == HealthState.UP || m.getHealthState() == HealthState.RECOVERED).count();
             int deg = (int) children.stream().filter(m -> m.getHealthState() == HealthState.DEGRADED).count();
-            int down = children.size() - up - deg;
+            int down = (int) children.stream().filter(m -> m.getHealthState() == HealthState.CONFIRMED_DOWN).count();
             int pend = children.size() - up - deg - down;
             return new MonitorGroupDto(g.getId(), g.getName(), g.getStackType(), children.size(), up, deg, down, pend, g.getCreatedAt());
         }).toList();
