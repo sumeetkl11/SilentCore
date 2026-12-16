@@ -15,7 +15,7 @@ const LEGAL_CONTENT: Record<
     items: [
       {
         heading: "Account and monitor data",
-        body: "PulseGuard stores your account email, display name, configured monitor URLs, and encrypted custom request headers solely to execute scheduled uptime and drift checks.",
+        body: "SilentCore stores your account email, display name, configured monitor URLs, and encrypted custom request headers solely to execute scheduled uptime and drift checks.",
       },
       {
         heading: "Zero-PII schema baselines",
@@ -37,7 +37,7 @@ const LEGAL_CONTENT: Record<
       },
       {
         heading: "Fair use & availability",
-        body: "PulseGuard is provided on an as-is basis during Phase A without a commercial uptime SLA. We reserve the right to enforce per-user monitor quotas to protect shared infrastructure.",
+        body: "SilentCore is provided on an as-is basis during Phase A without a commercial uptime SLA. We reserve the right to enforce per-user monitor quotas to protect shared infrastructure.",
       },
       {
         heading: "Account responsibility",
@@ -59,7 +59,7 @@ const LEGAL_CONTENT: Record<
       },
       {
         heading: "Vulnerability disclosure",
-        body: "Please report security issues responsibly via the contact listed in /.well-known/security.txt (security@pulseguard.dev).",
+        body: "Please report security issues responsibly via the contact listed in /.well-known/security.txt (security@silentcore.dev).",
       },
     ],
   },
@@ -74,7 +74,7 @@ export function LegalPage({ section }: { section: LegalSection }) {
         <div className="mx-auto flex max-w-[880px] items-center justify-between gap-3">
           <Link to="/" className="flex items-center gap-2 text-base font-medium tracking-tight">
             <Activity className="h-4 w-4 text-[var(--pg-accent)]" strokeWidth={1.5} aria-hidden="true" />
-            <span>PulseGuard</span>
+            <span>SilentCore</span>
           </Link>
           <div className="flex items-center gap-3">
             <ThemeToggle />

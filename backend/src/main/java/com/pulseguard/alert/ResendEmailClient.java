@@ -1,8 +1,9 @@
 package com.pulseguard.alert;
 
-import com.pulseguard.alert.AlertDeliveryEntity.DeliveryStatus;
 import com.pulseguard.alert.AlertDtos.AlertPayload;
 import com.pulseguard.alert.AlertDtos.DispatchResult;
+import com.pulseguard.common.PulseGuardException.ErrorCode;
+import com.pulseguard.common.PulseGuardException.ValidationException;
 import com.resend.Resend;
 import com.resend.core.exception.ResendException;
 import com.resend.services.emails.model.CreateEmailOptions;
@@ -58,7 +59,7 @@ public class ResendEmailClient {
         if (resend == null) {
             return new DispatchResult(DeliveryStatus.FAILED, "Resend API key is not configured");
         }
-        String subject = "[PulseGuard " + alert.severity() + "] " + alert.monitorName() + " - " + alert.kind();
+        String subject = "[SilentCore " + alert.severity() + "] " + alert.monitorName() + " - " + alert.kind();
         String manageAlertsUrl = appBaseUrl + "/alerts";
 
         String html = templateRenderer.renderHtml(alert, manageAlertsUrl);

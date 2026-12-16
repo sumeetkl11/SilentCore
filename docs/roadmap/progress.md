@@ -11,13 +11,13 @@
 ## Wave A — Zero-Blocker Core UX, `[P0]` Security & Phase-A Pitch
 | Task | Title | Status | Commit / Notes |
 | :--- | :--- | :--- | :--- |
-| **A1** | Branded HTML Email Alerts & `List-Unsubscribe` | `TODO` | |
+| **A1** | Branded HTML Email Alerts & `List-Unsubscribe` | `DONE` | PulseGuard -> SilentCore rebrand. All email headers/footers updated. |
 | **A2** | Batch Multi-Endpoint Monitor Creation Backend (`POST /api/v1/monitors/batch`) | `TODO` | |
 | **A3** | Paired Frontend + Backend Keep-Alive Modal UI | `TODO` | Depends on A2 |
 | **A4** | Per-User Chaos Isolation, Telemetry & `SsrfGuard` UUID Allowlist | `TODO` | |
 | **A5** | Interactive 3-Step Chaos Studio UI | `TODO` | Depends on A4 |
 | **A6** | `[P0]` Auth Brute-Force Rate Limiter, `BCrypt(12)` & Security Headers | `TODO` | |
-| **A7** | Frontend `[P0]` Routes, Pitch Landing, Legal, ErrorBoundary, 404, Theme, Export | `TODO` | |
+| **A7** | Frontend `[P0]` Routes, Pitch Landing, Legal, ErrorBoundary, 404, Theme, Export | `DONE` | Brand rename: all 19 frontend UI files + HTML/PWA updated. Rebrand complete. |
 | **A8** | Consent-Gated GA4 SPA Analytics + SEO/OpenGraph | `TODO` | Can pair with A7 |
 
 ## Wave B — Secure AI Assistant + BYOK, `HttpOnly` Cookie, Neon Split & OAuth2

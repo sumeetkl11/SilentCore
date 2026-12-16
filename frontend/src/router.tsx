@@ -65,27 +65,27 @@ const PublicStatusPage = lazy(() =>
 );
 
 const ROUTE_TITLES: ReadonlyArray<[RegExp, string, boolean]> = [
-  [/^\/$/, "PulseGuard — API Uptime, Keep-Alive & Schema Drift Monitor", true],
-  [/^\/login$/, "Sign in | PulseGuard", false],
-  [/^\/register$/, "Create account | PulseGuard", false],
-  [/^\/forgot-password$/, "Recover Account | PulseGuard", false],
-  [/^\/reset-password$/, "Reset Password | PulseGuard", false],
-  [/^\/verify-email$/, "Verify Email | PulseGuard", false],
-  [/^\/auth\/callback$/, "Signing in | PulseGuard", false],
-  [/^\/privacy$/, "Privacy Policy | PulseGuard", true],
-  [/^\/terms$/, "Terms of Service | PulseGuard", true],
-  [/^\/security$/, "Security Overview | PulseGuard", true],
-  [/^\/monitors$/, "Monitors | PulseGuard", false],
-  [/^\/monitors\/[^/]+$/, "Monitor Details | PulseGuard", false],
-  [/^\/incidents$/, "Incidents | PulseGuard", false],
-  [/^\/incidents\/[^/]+$/, "Incident Details | PulseGuard", false],
-  [/^\/alerts$/, "Alert Channels | PulseGuard", false],
-  [/^\/chaos$/, "Chaos Simulator | PulseGuard", false],
-  [/^\/assistant$/, "AI Assistant | PulseGuard", false],
-  [/^\/settings$/, "Settings | PulseGuard", false],
-  [/^\/ai-usage$/, "Settings | PulseGuard", false],
-  [/^\/invite\/[^/]+$/, "Workspace Invite | PulseGuard", false],
-  [/^\/status\/[^/]+$/, "Service Status | PulseGuard", true],
+  [/^\/$/, "SilentCore — API Uptime, Keep-Alive & Schema Drift Monitor", true],
+  [/^\/login$/, "Sign in | SilentCore", false],
+  [/^\/register$/, "Create account | SilentCore", false],
+  [/^\/forgot-password$/, "Recover Account | SilentCore", false],
+  [/^\/reset-password$/, "Reset Password | SilentCore", false],
+  [/^\/verify-email$/, "Verify Email | SilentCore", false],
+  [/^\/auth\/callback$/, "Signing in | SilentCore", false],
+  [/^\/privacy$/, "Privacy Policy | SilentCore", true],
+  [/^\/terms$/, "Terms of Service | SilentCore", true],
+  [/^\/security$/, "Security Overview | SilentCore", true],
+  [/^\/monitors$/, "Monitors | SilentCore", false],
+  [/^\/monitors\/[^/]+$/, "Monitor Details | SilentCore", false],
+  [/^\/incidents$/, "Incidents | SilentCore", false],
+  [/^\/incidents\/[^/]+$/, "Incident Details | SilentCore", false],
+  [/^\/alerts$/, "Alert Channels | SilentCore", false],
+  [/^\/chaos$/, "Chaos Simulator | SilentCore", false],
+  [/^\/assistant$/, "AI Assistant | SilentCore", false],
+  [/^\/settings$/, "Settings | SilentCore", false],
+  [/^\/ai-usage$/, "Settings | SilentCore", false],
+  [/^\/invite\/[^/]+$/, "Workspace Invite | SilentCore", false],
+  [/^\/status\/[^/]+$/, "Service Status | SilentCore", true],
 ];
 
 function syncRobotsMeta(indexable: boolean): void {
@@ -104,7 +104,7 @@ function RootLayout() {
 
   useEffect(() => {
     const matched = ROUTE_TITLES.find(([pattern]) => pattern.test(location.pathname));
-    document.title = matched ? matched[1] : "Not Found | PulseGuard";
+    document.title = matched ? matched[1] : "Not Found | SilentCore";
     syncRobotsMeta(matched ? matched[2] : false);
     trackPageView(routeKey);
   }, [location.pathname, routeKey]);

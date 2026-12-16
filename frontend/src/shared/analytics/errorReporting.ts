@@ -6,7 +6,7 @@ export function reportClientError(error: unknown, source = "ui"): void {
   if (!REPORT_URL || getCookieConsent() !== "accepted") return;
   const message = error instanceof Error ? error.message : String(error ?? "Unknown error");
   const payload = JSON.stringify({
-    app: "pulseguard-web",
+    app: "silentcore-web",
     source,
     message: message.slice(0, 300),
     path: window.location.pathname,

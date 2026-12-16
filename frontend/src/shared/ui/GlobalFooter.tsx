@@ -9,7 +9,7 @@ export function GlobalFooter() {
   return (
     <footer className="border-t border-[var(--pg-hairline)] bg-[var(--pg-bg)] px-4 py-5 text-xs text-[var(--pg-text-muted)] lg:px-8">
       <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3">
-        <p>© {new Date().getFullYear()} PulseGuard · API Uptime, Keep-Alive &amp; Schema Drift Monitor</p>
+        <p>© {new Date().getFullYear()} SilentCore · API Uptime, Keep-Alive &amp; Schema Drift Monitor</p>
         <nav aria-label="Legal and support" className="flex flex-wrap items-center gap-4">
           <Link to="/privacy" className="hover:text-[var(--pg-text)]">
             Privacy

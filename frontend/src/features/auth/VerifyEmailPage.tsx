@@ -38,12 +38,12 @@ export function VerifyEmailPage() {
           {status === "loading"
             ? "Confirming your verification token."
             : status === "success"
-              ? "Your email address is now verified on PulseGuard."
+              ? "Your email address is now verified on SilentCore."
               : errorMsg}
         </p>
         <div className="pt-2">
           <Link to="/monitors" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[var(--pg-accent)] px-5 text-sm font-medium text-[var(--pg-accent-ink)] hover:opacity-90">
-            Continue to PulseGuard
+            Continue to SilentCore
           </Link>
         </div>
       </div>

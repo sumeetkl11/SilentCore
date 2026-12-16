@@ -58,7 +58,7 @@ public class PasswordResetAndVerifyService {
         String link = appBaseUrl + "/verify-email?token=" + rawToken;
         emailClient.sendTransactionalHtml(
                 user.getEmail(),
-                "Verify your PulseGuard email",
+                "Verify your SilentCore email",
                 "<p>Click to verify your email address (valid 24 hours):</p><p><a href=\"" + link + "\">Verify Email</a></p>");
         return rawToken;
     }
@@ -88,7 +88,7 @@ public class PasswordResetAndVerifyService {
         String link = appBaseUrl + "/reset-password?token=" + rawToken;
         emailClient.sendTransactionalHtml(
                 user.getEmail(),
-                "Reset your PulseGuard password",
+                "Reset your SilentCore password",
                 "<p>Click to reset your password (valid 30 minutes):</p><p><a href=\"" + link + "\">Reset Password</a></p>");
         return rawToken;
     }

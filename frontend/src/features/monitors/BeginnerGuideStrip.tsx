@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ArrowRight, FlaskConical, Plus, X } from "lucide-react";
 import { Link } from "react-router";
 
-const STORAGE_KEY = "pulseguard_hide_beginner_strip";
+const STORAGE_KEY = "silentcore_hide_beginner_strip";
 
 export function BeginnerGuideStrip({
   hasMonitors,
