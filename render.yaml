@@ -28,7 +28,14 @@ services:
       - key: OTEL_ENABLED
         value: "false"
       - key: PULSEGUARD_OAUTH2_ENABLED
+        value: "true"
         sync: false
+      # GitHub OAuth disabled temporarily - user's GitHub account lacks primary verified email
+      # Re-enable when user updates GitHub email settings
+      - key: SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GITHUB_CLIENT_ID
+        value: ""
+      - key: SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GITHUB_CLIENT_SECRET
+        value: ""
       - key: NEON_JDBC_URL
         sync: false
       - key: NEON_DIRECT_JDBC_URL
