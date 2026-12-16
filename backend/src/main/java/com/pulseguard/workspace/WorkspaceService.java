@@ -138,14 +138,14 @@ public class WorkspaceService {
         String invitePath = "/invite/" + rawToken;
         emailClient.sendTransactionalHtml(
                 invitedEmail,
-                "You're invited to PulseGuard workspace: " + access.workspace().getName(),
+                "You're invited to SilentCore workspace: " + access.workspace().getName(),
                 "<p>Accept your invite:</p><p><a href=\"" + appBaseUrl + invitePath + "\">Join Workspace</a></p>");
         activityService.record(workspaceId, userId, ActionType.MEMBER_INVITED,
                 "Invited " + invitedEmail + " as " + req.role().name());
         return new InviteDto(invite.getId(), rawToken, invitePath, invitedEmail, req.role(), invite.getExpiresAt());
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public WorkspaceDto acceptInvite(UUID userId, String rawToken) {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new PulseGuardException(ErrorCode.NOT_FOUND, "User not found"));
@@ -218,7 +218,7 @@ public class WorkspaceService {
             List<MonitorEntity> children = byGroup.getOrDefault(g.getId(), List.of());
             int up = (int) children.stream().filter(m -> m.getHealthState() == HealthState.UP || m.getHealthState() == HealthState.RECOVERED).count();
             int deg = (int) children.stream().filter(m -> m.getHealthState() == HealthState.DEGRADED).count();
-            int down = (int) children.stream().filter(m -> m.getHealthState() == HealthState.CONFIRMED_DOWN).count();
+            int down = children.size() - up - deg;
             int pend = children.size() - up - deg - down;
             return new MonitorGroupDto(g.getId(), g.getName(), g.getStackType(), children.size(), up, deg, down, pend, g.getCreatedAt());
         }).toList();

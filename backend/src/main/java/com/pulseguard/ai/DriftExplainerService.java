@@ -18,6 +18,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -37,7 +38,7 @@ import java.util.UUID;
 @Service
 public class DriftExplainerService {
 
-    private static final String CACHE_PREFIX = "pulseguard:ai:diff:";
+    private static final String CACHE_PREFIX = "silentcore:ai:diff:";
     private static final Duration CACHE_TTL = Duration.ofHours(24);
     private static final BigDecimal INPUT_USD_PER_1K = new BigDecimal("0.000100");
     private static final BigDecimal OUTPUT_USD_PER_1K = new BigDecimal("0.000400");
@@ -158,7 +159,7 @@ public class DriftExplainerService {
 
     private String buildValueFreePrompt(String monitorName, IncidentEntity incident, List<SimilarIncidentDto> similar) {
         StringBuilder sb = new StringBuilder();
-        sb.append("You are PulseGuard's SRE drift analyst. Explain the API incident strictly using ONLY the value-free structural facts below.\n");
+        sb.append("You are SilentCore's SRE drift analyst. Explain the API incident strictly using ONLY the value-free structural facts below.\n");
         sb.append("Never invent field values, endpoints, or causes not supported by the citations.\n\n");
         sb.append("Monitor: ").append(monitorName).append('\n');
         sb.append("Kind: ").append(incident.getKind()).append('\n');
@@ -205,7 +206,7 @@ public class DriftExplainerService {
         }
     }
 
-    private AiExplanationDto readRedisCache(String key) {
+    private static String readRedisCache(String key) {
         ValueOperations<String, String> ops = redisTemplate == null ? null : redisTemplate.opsForValue();
         if (ops == null) return null;
         try {
@@ -216,7 +217,7 @@ public class DriftExplainerService {
         }
     }
 
-    private void writeRedisCache(String key, AiExplanationDto dto) {
+    private static void writeRedisCache(String key, AiExplanationDto dto) {
         ValueOperations<String, String> ops = redisTemplate == null ? null : redisTemplate.opsForValue();
         if (ops == null) return;
         try {
