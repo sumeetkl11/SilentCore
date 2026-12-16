@@ -2,10 +2,13 @@ package com.pulseguard.ai;
 
 import com.pulseguard.ai.AiAssistantService.AssistantRequest;
 import com.pulseguard.ai.AiAssistantService.AssistantResponse;
+import com.pulseguard.ai.LlmModelCatalogService.ModelCatalogResponse;
 import com.pulseguard.ai.UserApiKeyService.ApiKeyStatusDto;
+import com.pulseguard.ai.UserApiKeyService.DecryptedByokConfig;
+import com.pulseguard.common.PulseGuardException;
+import com.pulseguard.common.PulseGuardException.ErrorCode;
 import com.pulseguard.common.SecurityActor;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -25,23 +28,33 @@ import java.util.UUID;
 @RequestMapping("/api/v1")
 public class AiAssistantController {
 
-    public record SaveApiKeyRequest(@NotBlank @Size(min = 16, max = 256) String apiKey) {
+    public record SaveApiKeyRequest(
+            @Size(max = 256) String apiKey,
+            @Size(max = 32) String provider,
+            @Size(max = 120) String model) {
+    }
+
+    public record DiscoverModelsRequest(
+            @Size(max = 256) String apiKey,
+            @Size(max = 32) String provider) {
     }
 
     private final UserApiKeyService userApiKeyService;
     private final AiAssistantService aiAssistantService;
+    private final LlmModelCatalogService modelCatalogService;
 
     public AiAssistantController(
             UserApiKeyService userApiKeyService,
-            AiAssistantService aiAssistantService) {
+            AiAssistantService aiAssistantService,
+            LlmModelCatalogService modelCatalogService) {
         this.userApiKeyService = userApiKeyService;
         this.aiAssistantService = aiAssistantService;
+        this.modelCatalogService = modelCatalogService;
     }
 
     @GetMapping("/settings/ai-key")
     public ApiKeyStatusDto getAiKeyStatus(@AuthenticationPrincipal Jwt jwt) {
-        UUID userId = SecurityActor.currentUserId(jwt);
-        return userApiKeyService.getStatus(userId);
+        return userApiKeyService.getStatus(SecurityActor.currentUserId(jwt));
     }
 
     @PutMapping("/settings/ai-key")
@@ -49,14 +62,28 @@ public class AiAssistantController {
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody SaveApiKeyRequest request) {
         UUID userId = SecurityActor.currentUserId(jwt);
-        return userApiKeyService.saveKey(userId, request.apiKey());
+        return userApiKeyService.saveKey(userId, request.apiKey(), request.provider(), request.model());
+    }
+
+    @PostMapping("/settings/ai-key/models")
+    public ModelCatalogResponse discoverModels(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody(required = false) DiscoverModelsRequest request) {
+        UUID userId = SecurityActor.currentUserId(jwt);
+        String key = (request != null && request.apiKey() != null && !request.apiKey().isBlank())
+                ? request.apiKey().trim()
+                : userApiKeyService.resolveDecryptedConfig(userId)
+                        .map(DecryptedByokConfig::apiKey)
+                        .orElseThrow(() -> new PulseGuardException(
+                                ErrorCode.VALIDATION_FAILED, "Enter an API key first to load available models"));
+        String provider = request != null ? request.provider() : null;
+        return modelCatalogService.discoverModels(key, provider);
     }
 
     @DeleteMapping("/settings/ai-key")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteAiKey(@AuthenticationPrincipal Jwt jwt) {
-        UUID userId = SecurityActor.currentUserId(jwt);
-        userApiKeyService.deleteKey(userId);
+        userApiKeyService.deleteKey(SecurityActor.currentUserId(jwt));
     }
 
     @PostMapping("/ai/assistant")

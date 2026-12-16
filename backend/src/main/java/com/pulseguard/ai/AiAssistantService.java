@@ -105,13 +105,13 @@ public class AiAssistantService {
             incident = incidentService.getOwnedIncident(userId, request.incidentId());
         }
 
-        Optional<String> byokKey = userApiKeyService.resolveDecryptedKey(userId);
-        if (byokKey.isEmpty() && !geminiClient.isEnabled()) {
+        Optional<UserApiKeyService.DecryptedByokConfig> byok = userApiKeyService.resolveDecryptedConfig(userId);
+        if (byok.isEmpty() && !geminiClient.isEnabled()) {
             throw new PulseGuardException(
                     ErrorCode.AI_DISABLED,
                     "AI assistant is disabled because no LLM API key is configured");
         }
-        Integer dailyRemaining = byokKey.isPresent() ? null : consumeDailyFreeQuota(userId);
+        Integer dailyRemaining = byok.isPresent() ? null : consumeDailyFreeQuota(userId);
 
         MonitorEntity monitor = null;
         List<CheckResultEntity> recentChecks = List.of();
@@ -129,15 +129,18 @@ public class AiAssistantService {
             similar = memoryService.findSimilarIncidents(userId, incident);
         }
 
-        AssistantReplyResult reply = geminiClient.generateAssistantReply(
-                buildSystemPrompt(request.mode()),
-                buildUserContextJson(request.mode(), incident, monitor, recentChecks, similar, question),
-                byokKey.orElse(null));
+        String sys = buildSystemPrompt(request.mode());
+        String ctx = buildUserContextJson(request.mode(), incident, monitor, recentChecks, similar, question);
+        boolean usesCustomSelection = byok.isPresent()
+                && !byok.get().model().equals(MultiProviderLlmClient.defaultFastModel(byok.get().provider()));
+        AssistantReplyResult reply = usesCustomSelection
+                ? geminiClient.generateAssistantReply(sys, ctx, byok.get().apiKey(), byok.get().provider().name(), byok.get().model())
+                : geminiClient.generateAssistantReply(sys, ctx, byok.map(UserApiKeyService.DecryptedByokConfig::apiKey).orElse(null));
         recordUsage(userId, incident != null ? incident.getId() : null, reply, startNs);
 
         return new AssistantResponse(
                 reply.answer(), request.mode(), incident != null ? incident.getId() : null,
-                reply.modelName(), byokKey.isPresent(), dailyRemaining, extractCitations(request.mode(), incident));
+                reply.modelName(), byok.isPresent(), dailyRemaining, extractCitations(request.mode(), incident));
     }
 
     String buildSystemPrompt(AssistantMode mode) {
@@ -219,7 +222,7 @@ public class AiAssistantService {
 
     private void recordUsage(UUID userId, UUID incidentId, AssistantReplyResult reply, long startNs) {
         int latencyMs = (int) Math.max(0L, (System.nanoTime() - startNs) / 1_000_000L);
-        String model = (reply.modelName() == null || reply.modelName().isBlank()) ? "gemini-2.5-flash" : reply.modelName();
+        String model = (reply.modelName() == null || reply.modelName().isBlank()) ? "llama-3.1-8b-instant" : reply.modelName();
         BigDecimal inCost = BigDecimal.valueOf(reply.promptTokens()).divide(BigDecimal.valueOf(1000), 6, RoundingMode.HALF_UP).multiply(INPUT_USD_PER_1K);
         BigDecimal outCost = BigDecimal.valueOf(reply.completionTokens()).divide(BigDecimal.valueOf(1000), 6, RoundingMode.HALF_UP).multiply(OUTPUT_USD_PER_1K);
         usageLogRepository.save(new AiUsageLogEntity(

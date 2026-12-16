@@ -182,7 +182,7 @@ public class DriftExplainerService {
             UUID userId, UUID incidentId, String modelName, int promptTokens,
             int completionTokens, long startNs, boolean cacheHit, BigDecimal costUsd) {
         int latencyMs = (int) Math.max(0L, (System.nanoTime() - startNs) / 1_000_000L);
-        String effectiveModel = (modelName == null || modelName.isBlank()) ? "gemini-4-hydrogen" : modelName;
+        String effectiveModel = (modelName == null || modelName.isBlank()) ? geminiClient.explainModel() : modelName;
         usageLogRepository.save(new AiUsageLogEntity(
                 userId, incidentId, OperationType.DRIFT_EXPLAIN, effectiveModel,
                 promptTokens, completionTokens, latencyMs, cacheHit, costUsd, Instant.now()));

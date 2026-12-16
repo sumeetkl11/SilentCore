@@ -25,6 +25,10 @@ services:
         value: /etc/secrets/ca.pem
       - key: PULSEGUARD_AI_MODEL
         value: gemini-2.5-flash
+      - key: GROQ_AI_MODEL
+        value: llama-3.1-8b-instant
+      - key: GROQ_API_KEY
+        sync: false
       - key: OTEL_ENABLED
         value: "true"
       - key: OTEL_METRICS_URL

@@ -3,24 +3,32 @@ package com.pulseguard.ai;
 import com.pulseguard.ai.GeminiClientAdapter.AssistantReplyResult;
 import com.pulseguard.common.PulseGuardException;
 import com.pulseguard.common.PulseGuardException.ErrorCode;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 import tools.jackson.databind.JsonNode;
 
+import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
- * Routes non-Gemini BYOK LLM keys (OpenAI, Anthropic, Groq, OpenRouter) to their native chat APIs
- * with strict connect/read timeouts so assistant requests never hang indefinitely.
+ * Routes LLM calls across Groq, NVIDIA NIM, OpenAI, Anthropic, and OpenRouter
+ * using JdkClientHttpRequestFactory and compact token budgets.
  */
 final class MultiProviderLlmClient {
 
-    enum Provider { GEMINI, OPENAI, ANTHROPIC, GROQ, OPENROUTER }
-
+    private static final Logger log = LoggerFactory.getLogger(MultiProviderLlmClient.class);
+    private static final int ASSISTANT_MAX_TOKENS = 768;
     private static final RestClient HTTP = buildClient();
+
+    enum Provider { GEMINI, GROQ, NVIDIA, OPENAI, ANTHROPIC, OPENROUTER }
 
     private MultiProviderLlmClient() {
     }
@@ -30,34 +38,105 @@ final class MultiProviderLlmClient {
         String k = apiKey.trim();
         if (k.startsWith("sk-ant-")) return Provider.ANTHROPIC;
         if (k.startsWith("gsk_")) return Provider.GROQ;
+        if (k.startsWith("nvapi-")) return Provider.NVIDIA;
         if (k.startsWith("sk-or-")) return Provider.OPENROUTER;
+        if (k.startsWith("AIza")) return Provider.GEMINI;
         if (k.startsWith("sk-")) return Provider.OPENAI;
         return Provider.GEMINI;
     }
 
-    static AssistantReplyResult call(Provider provider, String apiKey, String systemPrompt, String userContent) {
+    static Provider resolveProvider(String explicitProvider, String apiKey) {
+        if (explicitProvider != null && !explicitProvider.isBlank()
+                && !"AUTO".equalsIgnoreCase(explicitProvider.trim())) {
+            try {
+                return Provider.valueOf(explicitProvider.trim().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException ignored) {
+                throw new PulseGuardException(ErrorCode.VALIDATION_FAILED, "Unsupported LLM provider: " + explicitProvider);
+            }
+        }
+        return detectProvider(apiKey);
+    }
+
+    static String defaultFastModel(Provider provider) {
         return switch (provider) {
-            case ANTHROPIC -> callAnthropic(apiKey, systemPrompt, userContent);
-            case GROQ -> callOpenAiCompatible("https://api.groq.com/openai/v1/chat/completions", "llama-3.3-70b-versatile", apiKey, systemPrompt, userContent);
-            case OPENROUTER -> callOpenAiCompatible("https://openrouter.ai/api/v1/chat/completions", "openai/gpt-4o-mini", apiKey, systemPrompt, userContent);
-            case OPENAI -> callOpenAiCompatible("https://api.openai.com/v1/chat/completions", "gpt-4o-mini", apiKey, systemPrompt, userContent);
-            case GEMINI -> throw new IllegalArgumentException("GEMINI must be handled by GeminiClientAdapter");
+            case GROQ -> "llama-3.1-8b-instant";
+            case NVIDIA -> "meta/llama-3.1-8b-instruct";
+            case OPENAI -> "gpt-4o-mini";
+            case ANTHROPIC -> "claude-haiku-4-5-20251001";
+            case OPENROUTER -> "openai/gpt-4o-mini";
+            case GEMINI -> "gemini-2.5-flash";
         };
     }
 
+    static String chatEndpoint(Provider provider) {
+        return switch (provider) {
+            case GROQ -> "https://api.groq.com/openai/v1/chat/completions";
+            case NVIDIA -> "https://integrate.api.nvidia.com/v1/chat/completions";
+            case OPENROUTER -> "https://openrouter.ai/api/v1/chat/completions";
+            case OPENAI -> "https://api.openai.com/v1/chat/completions";
+            case ANTHROPIC -> "https://api.anthropic.com/v1/messages";
+            case GEMINI -> throw new IllegalArgumentException("GEMINI uses Google GenAI SDK");
+        };
+    }
+
+    static AssistantReplyResult call(Provider provider, String apiKey, String systemPrompt, String userContent) {
+        return call(provider, apiKey, null, systemPrompt, userContent, false);
+    }
+
+    static AssistantReplyResult call(
+            Provider provider, String apiKey, String modelOverride,
+            String systemPrompt, String userContent, boolean jsonObjectMode) {
+        String effectiveModel = (modelOverride != null && !modelOverride.isBlank())
+                ? modelOverride.trim()
+                : defaultFastModel(provider);
+        try {
+            return switch (provider) {
+                case ANTHROPIC -> callAnthropic(apiKey, effectiveModel, systemPrompt, userContent);
+                case GROQ, NVIDIA, OPENROUTER, OPENAI -> callOpenAiCompatible(
+                        chatEndpoint(provider), effectiveModel, apiKey, systemPrompt, userContent, jsonObjectMode);
+                case GEMINI -> throw new IllegalArgumentException("GEMINI must be handled by GeminiClientAdapter");
+            };
+        } catch (PulseGuardException ex) {
+            throw ex;
+        } catch (RestClientResponseException ex) {
+            throw mapHttpFailure(provider, effectiveModel, ex.getStatusCode().value());
+        } catch (RuntimeException ex) {
+            log.warn("{} request failed ({}): {}", provider, effectiveModel, ex.getClass().getSimpleName());
+            throw new PulseGuardException(
+                    ErrorCode.AI_DISABLED,
+                    provider + " connection failed or timed out; core monitoring remains unaffected.");
+        }
+    }
+
+    static PulseGuardException mapHttpFailure(Provider provider, String model, int status) {
+        log.warn("{} request rejected for model {} with HTTP {}", provider, model, status);
+        String msg = switch (status) {
+            case 401, 403 -> provider + " rejected the API key (HTTP " + status + "). Check or rotate your key in Settings.";
+            case 404 -> provider + " could not find model \"" + model + "\" (HTTP 404). Pick a valid model in Settings.";
+            case 429 -> provider + " rate limit or quota exceeded (HTTP 429). Switch to a lighter model or retry shortly.";
+            default -> provider + " returned HTTP " + status + "; core monitoring remains unaffected.";
+        };
+        return new PulseGuardException(ErrorCode.AI_DISABLED, msg);
+    }
+
     private static AssistantReplyResult callOpenAiCompatible(
-            String endpoint, String model, String apiKey, String systemPrompt, String userContent) {
+            String endpoint, String model, String apiKey,
+            String systemPrompt, String userContent, boolean jsonObjectMode) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("model", model);
+        body.put("max_tokens", ASSISTANT_MAX_TOKENS);
+        body.put("temperature", 0.2);
+        body.put("messages", List.of(
+                Map.of("role", "system", "content", systemPrompt),
+                Map.of("role", "user", "content", userContent)));
+        if (jsonObjectMode) {
+            body.put("response_format", Map.of("type", "json_object"));
+        }
         JsonNode root = HTTP.post()
                 .uri(endpoint)
                 .header("Authorization", "Bearer " + apiKey)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of(
-                        "model", model,
-                        "max_tokens", 1024,
-                        "temperature", 0.2,
-                        "messages", List.of(
-                                Map.of("role", "system", "content", systemPrompt),
-                                Map.of("role", "user", "content", userContent))))
+                .body(body)
                 .retrieve()
                 .body(JsonNode.class);
         if (root == null) throw new PulseGuardException(ErrorCode.AI_DISABLED, "Empty LLM response");
@@ -68,16 +147,16 @@ final class MultiProviderLlmClient {
         return new AssistantReplyResult(text.trim(), inTok, outTok, root.path("model").asString(model));
     }
 
-    private static AssistantReplyResult callAnthropic(String apiKey, String systemPrompt, String userContent) {
-        String model = "claude-sonnet-4-20250514";
+    private static AssistantReplyResult callAnthropic(
+            String apiKey, String model, String systemPrompt, String userContent) {
         JsonNode root = HTTP.post()
-                .uri("https://api.anthropic.com/v1/messages")
+                .uri(chatEndpoint(Provider.ANTHROPIC))
                 .header("x-api-key", apiKey)
                 .header("anthropic-version", "2023-06-01")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of(
                         "model", model,
-                        "max_tokens", 1024,
+                        "max_tokens", ASSISTANT_MAX_TOKENS,
                         "system", systemPrompt,
                         "messages", List.of(Map.of("role", "user", "content", userContent))))
                 .retrieve()
@@ -90,9 +169,9 @@ final class MultiProviderLlmClient {
         return new AssistantReplyResult(text.trim(), inTok, outTok, root.path("model").asString(model));
     }
 
-    private static RestClient buildClient() {
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(Duration.ofSeconds(10));
+    static RestClient buildClient() {
+        HttpClient jdkClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(jdkClient);
         factory.setReadTimeout(Duration.ofSeconds(20));
         return RestClient.builder().requestFactory(factory).build();
     }
