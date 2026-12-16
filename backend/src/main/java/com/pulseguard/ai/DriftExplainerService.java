@@ -48,6 +48,7 @@ public class DriftExplainerService {
     private final MonitorRepository monitorRepository;
     private final IncidentMemoryService memoryService;
     private final AiUsageLogRepository usageLogRepository;
+    private final UserApiKeyService userApiKeyService;
     private final GeminiClientAdapter geminiClient;
     private final StringRedisTemplate redisTemplate;
     private final JsonMapper jsonMapper;
@@ -58,6 +59,7 @@ public class DriftExplainerService {
             MonitorRepository monitorRepository,
             IncidentMemoryService memoryService,
             AiUsageLogRepository usageLogRepository,
+            UserApiKeyService userApiKeyService,
             GeminiClientAdapter geminiClient,
             StringRedisTemplate redisTemplate,
             JsonMapper jsonMapper) {
@@ -66,6 +68,7 @@ public class DriftExplainerService {
         this.monitorRepository = monitorRepository;
         this.memoryService = memoryService;
         this.usageLogRepository = usageLogRepository;
+        this.userApiKeyService = userApiKeyService;
         this.geminiClient = geminiClient;
         this.redisTemplate = redisTemplate;
         this.jsonMapper = jsonMapper;
@@ -90,7 +93,10 @@ public class DriftExplainerService {
         List<SimilarIncidentDto> similar = memoryService.findSimilarIncidents(userId, incident);
         String prompt = buildValueFreePrompt(monitorName, incident, similar);
 
-        GenerationResult result = geminiClient.generateDriftExplanation(prompt);
+        var byok = userApiKeyService.resolveDecryptedConfig(userId);
+        GenerationResult result = byok.isPresent()
+                ? geminiClient.generateDriftExplanation(prompt, byok.get().apiKey(), byok.get().provider().name(), byok.get().model())
+                : geminiClient.generateDriftExplanation(prompt);
         writeRedisCache(CACHE_PREFIX + fingerprint, result.explanation());
         incident.attachAiExplanation(jsonMapper.valueToTree(result.explanation()));
         incidentRepository.save(incident);

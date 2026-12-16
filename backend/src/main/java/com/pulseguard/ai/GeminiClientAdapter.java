@@ -24,6 +24,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -50,8 +51,7 @@ public class GeminiClientAdapter {
             .build();
 
     private final Client client;
-    private final String groqApiKey;
-    private final String groqModel;
+    private final ServerLlmFallbackChain serverChain;
     private final String model;
     private final String embeddingModel;
     private final int embeddingDimensions;
@@ -59,57 +59,78 @@ public class GeminiClientAdapter {
 
     public GeminiClientAdapter(
             String apiKey, String model, String embeddingModel, int embeddingDimensions, JsonMapper jsonMapper) {
-        this("", "llama-3.1-8b-instant", apiKey, model, embeddingModel, embeddingDimensions, jsonMapper);
+        this("", "llama-3.1-8b-instant", "", "meta/llama-3.1-8b-instruct", "", "openai/gpt-4o-mini",
+                apiKey, model, "", embeddingModel, embeddingDimensions, jsonMapper);
     }
 
     @Autowired
     public GeminiClientAdapter(
             @Value("${pulseguard.ai.groq-api-key:}") String groqApiKey,
             @Value("${pulseguard.ai.groq-model:llama-3.1-8b-instant}") String groqModel,
+            @Value("${pulseguard.ai.nvidia-api-key:}") String nvidiaApiKey,
+            @Value("${pulseguard.ai.nvidia-model:meta/llama-3.1-8b-instruct}") String nvidiaModel,
+            @Value("${pulseguard.ai.openrouter-api-key:}") String openRouterApiKey,
+            @Value("${pulseguard.ai.openrouter-model:openai/gpt-4o-mini}") String openRouterModel,
             @Value("${pulseguard.ai.api-key:}") String apiKey,
             @Value("${pulseguard.ai.model:gemini-2.5-flash}") String model,
+            @Value("${pulseguard.ai.fallback-keys:}") String extraFallbackKeys,
             @Value("${pulseguard.ai.embedding-model:gemini-embedding-001}") String embeddingModel,
             @Value("${pulseguard.ai.embedding-dimensions:768}") int embeddingDimensions,
             JsonMapper jsonMapper) {
-        this.groqApiKey = groqApiKey == null ? "" : groqApiKey.trim();
-        this.groqModel = (groqModel == null || groqModel.isBlank()) ? "llama-3.1-8b-instant" : groqModel.trim();
         this.model = (model == null || model.isBlank()) ? "gemini-2.5-flash" : model.trim();
         this.embeddingModel = embeddingModel;
         this.embeddingDimensions = embeddingDimensions;
         this.jsonMapper = jsonMapper;
-        this.client = (apiKey != null && !apiKey.isBlank())
-                ? Client.builder().apiKey(apiKey.trim()).httpOptions(TIMEOUT_OPTIONS).build()
+        this.serverChain = ServerLlmFallbackChain.fromKeys(
+                groqApiKey, groqModel, nvidiaApiKey, nvidiaModel, openRouterApiKey, openRouterModel,
+                apiKey, this.model, extraFallbackKeys);
+        String geminiServerKey = serverChain.firstKeyFor(Provider.GEMINI);
+        this.client = !geminiServerKey.isBlank()
+                ? Client.builder().apiKey(geminiServerKey).httpOptions(TIMEOUT_OPTIONS).build()
                 : null;
     }
 
-    public boolean isEnabled() { return !groqApiKey.isBlank() || client != null; }
-    public String explainModel() { return !groqApiKey.isBlank() ? groqModel : model; }
+    public boolean isEnabled() { return !serverChain.isEmpty(); }
+    public String explainModel() { return serverChain.primaryModelOr(model); }
     public String embeddingModel() { return embeddingModel; }
 
     public GenerationResult generateDriftExplanation(String prompt) {
+        return generateDriftExplanation(prompt, null, null, null);
+    }
+
+    public GenerationResult generateDriftExplanation(
+            String prompt, String optionalUserApiKey, String explicitProvider, String modelOverride) {
+        if (optionalUserApiKey != null && !optionalUserApiKey.isBlank()) {
+            String trimmed = optionalUserApiKey.trim();
+            Provider provider = MultiProviderLlmClient.resolveProvider(explicitProvider, trimmed);
+            if (provider == Provider.GEMINI) {
+                try (Client byok = openByokClient(trimmed)) {
+                    String m = (modelOverride != null && !modelOverride.isBlank()) ? modelOverride.trim() : model;
+                    return invokeGeminiDrift(byok, m, prompt);
+                }
+            }
+            AssistantReplyResult res = MultiProviderLlmClient.call(
+                    provider, trimmed, modelOverride,
+                    "You are SilentCore's SRE drift analyst. Respond strictly with valid JSON matching the requested fields.",
+                    prompt, provider == Provider.GROQ || provider == Provider.OPENAI);
+            AiExplanationDto parsed = jsonMapper.readValue(stripJsonFences(res.answer()), AiExplanationDto.class);
+            return new GenerationResult(parsed, res.promptTokens(), res.completionTokens(), res.modelName());
+        }
         if (!isEnabled()) {
             throw new PulseGuardException(ErrorCode.AI_DISABLED, "AI analysis is disabled because no server LLM API key is configured");
         }
-        if (!groqApiKey.isBlank()) {
-            AssistantReplyResult groq = MultiProviderLlmClient.call(
-                    Provider.GROQ, groqApiKey, groqModel,
+        AssistantReplyResult reply = serverChain.executeWithFallback(c -> {
+            if (c.provider() == Provider.GEMINI) {
+                GenerationResult gem = invokeGeminiDrift(resolveServerGeminiClient(c.apiKey()), c.model(), prompt);
+                return new AssistantReplyResult(jsonMapper.writeValueAsString(gem.explanation()), gem.promptTokens(), gem.completionTokens(), gem.modelName());
+            }
+            return MultiProviderLlmClient.call(
+                    c.provider(), c.apiKey(), c.model(),
                     "You are SilentCore's SRE drift analyst. Respond strictly with valid JSON matching the requested fields.",
-                    prompt, true);
-            AiExplanationDto parsed = jsonMapper.readValue(groq.answer(), AiExplanationDto.class);
-            return new GenerationResult(parsed, groq.promptTokens(), groq.completionTokens(), groq.modelName());
-        }
-        try {
-            GenerateContentConfig config = GenerateContentConfig.builder()
-                    .responseMimeType("application/json").responseSchema(EXPLANATION_SCHEMA).temperature(0.2f).build();
-            GenerateContentResponse response = client.models.generateContent(model, prompt, config);
-            AiExplanationDto parsed = jsonMapper.readValue(response.text(), AiExplanationDto.class);
-            GenerateContentResponseUsageMetadata usage = response.usageMetadata().orElse(null);
-            int inTok = usage != null ? usage.promptTokenCount().orElse(0) : 0;
-            int outTok = usage != null ? usage.candidatesTokenCount().orElse(0) : 0;
-            return new GenerationResult(parsed, inTok, outTok, model);
-        } catch (RuntimeException ex) {
-            throw new PulseGuardException(ErrorCode.AI_DISABLED, "AI drift explanation request failed: " + ex.getClass().getSimpleName());
-        }
+                    prompt, c.provider() == Provider.GROQ || c.provider() == Provider.OPENAI);
+        }, Instant.now());
+        AiExplanationDto parsed = jsonMapper.readValue(stripJsonFences(reply.answer()), AiExplanationDto.class);
+        return new GenerationResult(parsed, reply.promptTokens(), reply.completionTokens(), reply.modelName());
     }
 
     public AssistantReplyResult generateAssistantReply(String systemPrompt, String userContextJson, String optionalUserApiKey) {
@@ -120,33 +141,45 @@ public class GeminiClientAdapter {
             String systemPrompt, String userContextJson,
             String optionalUserApiKey, String explicitProvider, String modelOverride) {
         boolean usingByok = optionalUserApiKey != null && !optionalUserApiKey.isBlank();
-        if (!usingByok && !isEnabled()) {
-            throw new PulseGuardException(ErrorCode.AI_DISABLED, "AI assistant is disabled because no LLM API key is configured");
+        if (!usingByok) {
+            return serverChain.executeWithFallback(c -> c.provider() == Provider.GEMINI
+                    ? invokeGeminiAssistant(resolveServerGeminiClient(c.apiKey()), c.model(), systemPrompt, userContextJson, false)
+                    : MultiProviderLlmClient.call(c.provider(), c.apiKey(), c.model(), systemPrompt, userContextJson, false),
+                    Instant.now());
         }
-        if (!usingByok && !groqApiKey.isBlank()) {
-            return MultiProviderLlmClient.call(Provider.GROQ, groqApiKey, groqModel, systemPrompt, userContextJson, false);
+        String trimmedKey = optionalUserApiKey.trim();
+        Provider provider = MultiProviderLlmClient.resolveProvider(explicitProvider, trimmedKey);
+        if (provider != Provider.GEMINI) {
+            return MultiProviderLlmClient.call(provider, trimmedKey, modelOverride, systemPrompt, userContextJson, false);
         }
+        String effectiveGeminiModel = (modelOverride != null && !modelOverride.isBlank()) ? modelOverride.trim() : model;
+        try (Client byokClient = openByokClient(trimmedKey)) {
+            return invokeGeminiAssistant(byokClient, effectiveGeminiModel, systemPrompt, userContextJson, true);
+        }
+    }
+
+    private GenerationResult invokeGeminiDrift(Client target, String targetModel, String prompt) {
         try {
-            if (usingByok) {
-                String trimmedKey = optionalUserApiKey.trim();
-                Provider provider = MultiProviderLlmClient.resolveProvider(explicitProvider, trimmedKey);
-                if (provider != Provider.GEMINI) {
-                    return MultiProviderLlmClient.call(provider, trimmedKey, modelOverride, systemPrompt, userContextJson, false);
-                }
-            }
-            String effectiveGeminiModel = (usingByok && modelOverride != null && !modelOverride.isBlank())
-                    ? modelOverride.trim() : model;
+            GenerateContentConfig config = GenerateContentConfig.builder()
+                    .responseMimeType("application/json").responseSchema(EXPLANATION_SCHEMA).temperature(0.2f).build();
+            GenerateContentResponse response = target.models.generateContent(targetModel, prompt, config);
+            AiExplanationDto parsed = jsonMapper.readValue(response.text(), AiExplanationDto.class);
+            GenerateContentResponseUsageMetadata usage = response.usageMetadata().orElse(null);
+            int inTok = usage != null ? usage.promptTokenCount().orElse(0) : 0;
+            int outTok = usage != null ? usage.candidatesTokenCount().orElse(0) : 0;
+            return new GenerationResult(parsed, inTok, outTok, targetModel);
+        } catch (RuntimeException ex) {
+            throw new PulseGuardException(ErrorCode.AI_DISABLED, "Gemini drift explanation failed: " + ex.getClass().getSimpleName());
+        }
+    }
+
+    private AssistantReplyResult invokeGeminiAssistant(
+            Client target, String targetModel, String systemPrompt, String userContextJson, boolean usingByok) {
+        try {
             GenerateContentConfig config = GenerateContentConfig.builder()
                     .systemInstruction(Content.fromParts(Part.fromText(systemPrompt)))
                     .maxOutputTokens(1024).temperature(0.2f).build();
-            GenerateContentResponse response;
-            if (usingByok) {
-                try (Client byokClient = openByokClient(optionalUserApiKey.trim())) {
-                    response = executeGenerateContent(byokClient, effectiveGeminiModel, userContextJson, config);
-                }
-            } else {
-                response = executeGenerateContent(client, effectiveGeminiModel, userContextJson, config);
-            }
+            GenerateContentResponse response = executeGenerateContent(target, targetModel, userContextJson, config);
             String text = response.text();
             if (text == null || text.isBlank()) {
                 throw new PulseGuardException(ErrorCode.AI_DISABLED, "AI assistant returned an empty response");
@@ -154,39 +187,43 @@ public class GeminiClientAdapter {
             GenerateContentResponseUsageMetadata usage = response.usageMetadata().orElse(null);
             int inTok = usage != null ? usage.promptTokenCount().orElse(0) : 0;
             int outTok = usage != null ? usage.candidatesTokenCount().orElse(0) : 0;
-            return new AssistantReplyResult(text.trim(), inTok, outTok, effectiveGeminiModel);
+            return new AssistantReplyResult(text.trim(), inTok, outTok, targetModel);
         } catch (PulseGuardException ex) {
             throw ex;
         } catch (RuntimeException ex) {
-            log.warn("LLM assistant call failed (byok={}): {}", usingByok, ex.getClass().getSimpleName());
+            log.warn("Gemini assistant call failed (byok={}): {}", usingByok, ex.getClass().getSimpleName());
             String safeMessage = usingByok
                     ? "LLM request using your saved API key failed; check the key, model ID, or quota in Settings."
-                    : "AI assistant request failed or timed out; core monitoring remains unaffected.";
+                    : "Gemini assistant request failed or timed out; falling back if another provider is available.";
             throw new PulseGuardException(ErrorCode.AI_DISABLED, safeMessage);
         }
     }
 
-    Client openByokClient(String trimmedApiKey) {
-        return Client.builder().apiKey(trimmedApiKey).httpOptions(TIMEOUT_OPTIONS).build();
+    private Client resolveServerGeminiClient(String fallbackApiKey) {
+        return client != null ? client : openByokClient(fallbackApiKey);
     }
 
-    GenerateContentResponse executeGenerateContent(Client target, String prompt, GenerateContentConfig config) {
-        return target.models.generateContent(model, prompt, config);
+    private static String stripJsonFences(String raw) {
+        String t = raw == null ? "" : raw.trim();
+        if (t.startsWith("```")) {
+            int firstNl = t.indexOf('\n');
+            if (firstNl > 0) t = t.substring(firstNl + 1);
+            if (t.endsWith("```")) t = t.substring(0, t.length() - 3);
+        }
+        return t.trim();
     }
 
+    Client openByokClient(String trimmedApiKey) { return Client.builder().apiKey(trimmedApiKey).httpOptions(TIMEOUT_OPTIONS).build(); }
+    GenerateContentResponse executeGenerateContent(Client target, String prompt, GenerateContentConfig config) { return target.models.generateContent(model, prompt, config); }
     GenerateContentResponse executeGenerateContent(Client target, String targetModel, String prompt, GenerateContentConfig config) {
-        return model.equals(targetModel)
-                ? executeGenerateContent(target, prompt, config)
-                : target.models.generateContent(targetModel, prompt, config);
+        return model.equals(targetModel) ? executeGenerateContent(target, prompt, config) : target.models.generateContent(targetModel, prompt, config);
     }
 
     public Optional<EmbeddingResult> embedText(String text) {
-        if (client == null || text == null || text.isBlank()) {
-            return Optional.empty();
-        }
+        if (client == null || text == null || text.isBlank()) return Optional.empty();
         try {
-            EmbedContentConfig config = EmbedContentConfig.builder().outputDimensionality(embeddingDimensions).build();
-            EmbedContentResponse response = client.models.embedContent(embeddingModel, text, config);
+            EmbedContentResponse response = client.models.embedContent(
+                    embeddingModel, text, EmbedContentConfig.builder().outputDimensionality(embeddingDimensions).build());
             List<Float> values = response.embeddings().filter(l -> !l.isEmpty()).flatMap(l -> l.get(0).values()).orElse(List.of());
             if (values.size() != embeddingDimensions) return Optional.empty();
             float[] vector = new float[embeddingDimensions];
