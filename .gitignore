@@ -13,6 +13,7 @@ certs/
 .idea/
 *.iml
 .vscode/
+brain/
 
 # Graphify local cache & state (keep GRAPH_REPORT.md, graph.json, graph.html, manifest.json)
 graphify-out/cache/
