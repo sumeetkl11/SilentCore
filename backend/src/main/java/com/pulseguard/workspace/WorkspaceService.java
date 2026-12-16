@@ -145,7 +145,7 @@ public class WorkspaceService {
         return new InviteDto(invite.getId(), rawToken, invitePath, invitedEmail, req.role(), invite.getExpiresAt());
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public WorkspaceDto acceptInvite(UUID userId, String rawToken) {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new PulseGuardException(ErrorCode.NOT_FOUND, "User not found"));
