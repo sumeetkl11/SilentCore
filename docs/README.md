@@ -32,3 +32,10 @@ All architecture notes, feature specifications, roadmaps, visual guides, and cod
 - [Future Plans & Raw Requirements](future_plans.md) — Captured user requirements, constraints, audit gap tracker, and blocked external items.
 - [Project Constitution](../.specify/memory/constitution.md)
 - [Graphify Report](../graphify-out/GRAPH_REPORT.md) & [Interactive Knowledge Graph](../graphify-out/graph.html)
+
+## Getting Started
+
+1. Read the main [README.md](../README.md) for project overview and quick start
+2. Check the [Project Status](roadmap/progress.md) to see what's implemented
+3. Review [Architecture & Research](architecture/01-research-verification.md) for tech stack details
+4. Follow the implementation plan in [v2 Master Plan](roadmap/01-v2-master-plan.md)
