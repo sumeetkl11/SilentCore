@@ -24,11 +24,11 @@ services:
       - key: AIVEN_KAFKA_TRUSTSTORE_PATH
         value: /etc/secrets/ca.pem
       - key: PULSEGUARD_AI_MODEL
-        value: gemini-4-hydrogen
+        value: gemini-2.5-flash
       - key: OTEL_ENABLED
         value: "false"
       - key: PULSEGUARD_OAUTH2_ENABLED
-        value: "false"
+        sync: false
       - key: NEON_JDBC_URL
         sync: false
       - key: NEON_DIRECT_JDBC_URL
