@@ -82,7 +82,7 @@ export function MonitorsPage() {
           <button
             type="button"
             disabled={filtered.length === 0}
-            onClick={() => exportCsv(filtered, MONITOR_CSV_COLUMNS, "pulseguard-monitors")}
+            onClick={() => exportCsv(filtered, MONITOR_CSV_COLUMNS, "silentcore-monitors")}
             className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[var(--pg-hairline)] bg-[var(--pg-card)] px-3 text-xs font-medium hover:border-[var(--pg-border-strong)] disabled:opacity-45"
           >
             <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
@@ -91,7 +91,7 @@ export function MonitorsPage() {
           <button
             type="button"
             disabled={filtered.length === 0}
-            onClick={() => exportJson(filtered, "pulseguard-monitors")}
+            onClick={() => exportJson(filtered, "silentcore-monitors")}
             className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[var(--pg-hairline)] bg-[var(--pg-card)] px-3 text-xs font-medium hover:border-[var(--pg-border-strong)] disabled:opacity-45"
           >
             <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />

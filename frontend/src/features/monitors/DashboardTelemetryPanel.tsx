@@ -110,7 +110,7 @@ export function DashboardTelemetryPanel({ monitors }: { monitors: MonitorSummary
                 <span>All JSON contracts &amp; checks healthy</span>
               </div>
               <p className="leading-relaxed">
-                No silent schema breaks or downtime alerts right now. Want to see how PulseGuard catches a broken JSON field in 60 seconds?
+                No silent schema breaks or downtime alerts right now. Want to see how SilentCore catches a broken JSON field in 60 seconds?
               </p>
             </div>
           ) : (
