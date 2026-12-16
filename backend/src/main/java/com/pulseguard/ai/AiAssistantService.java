@@ -35,7 +35,7 @@ import java.util.concurrent.atomic.AtomicLong;
 @Service
 public class AiAssistantService {
 
-    private static final String DAILY_QUOTA_PREFIX = "silentcore:ai:daily:";
+    private static final String DAILY_QUOTA_PREFIX = "pulseguard:ai:daily:";
     private static final Duration DAILY_QUOTA_TTL = Duration.ofHours(26);
     private static final BigDecimal INPUT_USD_PER_1K = new BigDecimal("0.000100");
     private static final BigDecimal OUTPUT_USD_PER_1K = new BigDecimal("0.000400");

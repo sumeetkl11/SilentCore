@@ -38,7 +38,7 @@ import java.util.UUID;
 @Service
 public class DriftExplainerService {
 
-    private static final String CACHE_PREFIX = "silentcore:ai:diff:";
+    private static final String CACHE_PREFIX = "pulseguard:ai:diff:";
     private static final Duration CACHE_TTL = Duration.ofHours(24);
     private static final BigDecimal INPUT_USD_PER_1K = new BigDecimal("0.000100");
     private static final BigDecimal OUTPUT_USD_PER_1K = new BigDecimal("0.000400");
