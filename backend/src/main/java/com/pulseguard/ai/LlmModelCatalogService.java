@@ -8,7 +8,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
+import tools.jackson.databind.JsonNode;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
@@ -18,7 +21,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Discovers live, chat-capable models available to a user's BYOK key (Groq, NVIDIA NIM, OpenAI, Anthropic, OpenRouter, Gemini) and ranks lightweight / low-token models first. */
+/**
+ * Discovers live, chat-capable models available to a user's BYOK key (Groq, NVIDIA NIM, OpenAI,
+ * Anthropic, OpenRouter, Gemini) and ranks lightweight / low-token models first.
+ * Also backs dynamic per-call model resolution with a 1h TTL cache so chat calls always use
+ * a model the provider actually serves (self-heals provider deprecations).
+ */
 @Service
 public class LlmModelCatalogService {
 
@@ -28,16 +36,22 @@ public class LlmModelCatalogService {
             "whisper", "tts", "embed", "embedding", "moderation", "dall-e", "image",
             "audio", "realtime", "sora", "babbage", "davinci", "guard", "rerank", "ocr", "translate");
 
-    // Per-provider cache for model resolution (1h TTL, keyed by provider + apiKey hash)
-    private static final Map<Provider, Map<Integer, CacheEntry>> resolutionCache = new ConcurrentHashMap<>();
+    private record CachedModel(Instant expiresAt, String modelId) { }
 
-    public record DiscoveredModelDto(String id, boolean lightweight) { }
+    /** Shared resolution cache keyed by "PROVIDER:keyHash"; 1h TTL, invalidated on 404. */
+    private static final Map<String, CachedModel> RESOLUTION_CACHE = new ConcurrentHashMap<>();
+    private static final Duration RESOLUTION_TTL = Duration.ofHours(1);
+    private static volatile RestClient sharedHttp;
+
+    public record DiscoveredModelDto(String id, boolean lightweight) {
+    }
 
     public record ModelCatalogResponse(
             String provider,
             String recommendedModel,
             List<DiscoveredModelDto> models
-    ) { }
+    ) {
+    }
 
     private final RestClient http;
 
@@ -51,42 +65,44 @@ public class LlmModelCatalogService {
 
     /**
      * Dynamically resolves a valid chat model from the provider's live /models endpoint.
-     * Returns the top-ranked lightweight model, or "" if discovery fails.
-     * Caches result 1 hour per provider+key.
+     * Returns the top-ranked lightweight model id, or "" when discovery fails (caller then
+     * falls back to {@link MultiProviderLlmClient#defaultFastModel}). Best-effort only.
      */
     static String resolveChatModel(Provider provider, String apiKey) {
         if (apiKey == null || apiKey.isBlank()) return "";
-        int shard = Math.abs(apiKey.hashCode() % 1000);
-        @SuppressWarnings("unchecked")
-        Map<Integer, CacheEntry> cacheMap = (Map<Integer, CacheEntry>) resolutionCache.computeIfAbsent(provider, k -> new ConcurrentHashMap<>());
-        CacheEntry entry = cacheMap.get(shard);
-        if (entry != null && !Instant.now().isAfter(entry.expiresAt)) {
-            return entry.modelId;
-        }
+        String trimmed = apiKey.trim();
+        String cacheKey = provider.name() + ":" + Integer.toHexString(trimmed.hashCode());
+        CachedModel hit = RESOLUTION_CACHE.get(cacheKey);
+        if (hit != null && Instant.now().isBefore(hit.expiresAt())) return hit.modelId();
         try {
-            JsonNode root = fetchModelsJson(provider, apiKey);
-            List<String> rawIds = extractModelIds(provider, root);
-            List<DiscoveredModelDto> sorted = rankChatModels(provider, rawIds);
-            String chosen = sorted.isEmpty() ? "" : sorted.get(0).id();
-            // update cache
-            cacheMap.computeIfAbsent(shard, k -> new CacheEntry()).expiresAt = Instant.now().plusSeconds(3600);
-            cacheMap.get(shard).modelId = chosen;
+            List<DiscoveredModelDto> ranked = rankChatModels(
+                    provider, extractModelIds(provider, fetchModelsVia(sharedHttp(), provider, trimmed)));
+            String chosen = ranked.isEmpty() ? "" : ranked.get(0).id();
+            if (!chosen.isBlank()) {
+                RESOLUTION_CACHE.put(cacheKey, new CachedModel(Instant.now().plus(RESOLUTION_TTL), chosen));
+            }
             return chosen;
-        } catch (Exception ex) {
-            log.warn("Dynamic model resolution failed for {}: {}", provider, ex.toString());
+        } catch (RuntimeException ex) {
+            log.warn("Dynamic model resolution failed for {}: {}", provider, ex.getClass().getSimpleName());
             return "";
         }
     }
 
-    static class CacheEntry { Instant expiresAt; String modelId; }
+    /** Drops cached resolutions for a provider so the next call re-discovers live models. */
+    static void invalidateResolution(Provider provider) {
+        RESOLUTION_CACHE.keySet().removeIf(key -> key.startsWith(provider.name() + ":"));
+    }
 
-    public record DiscoveredModelDto(String id, boolean lightweight) { }
-
-    public record ModelCatalogResponse(
-            String provider,
-            String recommendedModel,
-            List<DiscoveredModelDto> models
-    ) { }
+    private static RestClient sharedHttp() {
+        RestClient c = sharedHttp;
+        if (c == null) {
+            synchronized (LlmModelCatalogService.class) {
+                if (sharedHttp == null) sharedHttp = MultiProviderLlmClient.buildClient();
+                c = sharedHttp;
+            }
+        }
+        return c;
+    }
 
     public ModelCatalogResponse discoverModels(String apiKey, String explicitProvider) {
         if (apiKey == null || apiKey.isBlank()) {
@@ -120,19 +136,23 @@ public class LlmModelCatalogService {
     }
 
     private JsonNode fetchModelsJson(Provider provider, String apiKey) {
+        return fetchModelsVia(http, provider, apiKey);
+    }
+
+    private static JsonNode fetchModelsVia(RestClient client, Provider provider, String apiKey) {
         return switch (provider) {
-            case GROQ -> http.get().uri("https://api.groq.com/openai/v1/models")
+            case GROQ -> client.get().uri("https://api.groq.com/openai/v1/models")
                     .header("Authorization", "Bearer " + apiKey).retrieve().body(JsonNode.class);
-            case NVIDIA -> http.get().uri("https://integrate.api.nvidia.com/v1/models")
+            case NVIDIA -> client.get().uri("https://integrate.api.nvidia.com/v1/models")
                     .header("Authorization", "Bearer " + apiKey).retrieve().body(JsonNode.class);
-            case OPENAI -> http.get().uri("https://api.openai.com/v1/models")
+            case OPENAI -> client.get().uri("https://api.openai.com/v1/models")
                     .header("Authorization", "Bearer " + apiKey).retrieve().body(JsonNode.class);
-            case OPENROUTER -> http.get().uri("https://openrouter.ai/api/v1/models")
+            case OPENROUTER -> client.get().uri("https://openrouter.ai/api/v1/models")
                     .header("Authorization", "Bearer " + apiKey).retrieve().body(JsonNode.class);
-            case ANTHROPIC -> http.get().uri("https://api.anthropic.com/v1/models")
+            case ANTHROPIC -> client.get().uri("https://api.anthropic.com/v1/models")
                     .header("x-api-key", apiKey).header("anthropic-version", "2023-06-01")
                     .retrieve().body(JsonNode.class);
-            case GEMINI -> http.get().uri("https://generativelanguage.googleapis.com/v1beta/models")
+            case GEMINI -> client.get().uri("https://generativelanguage.googleapis.com/v1beta/models")
                     .header("x-goog-api-key", apiKey).retrieve().body(JsonNode.class);
         };
     }

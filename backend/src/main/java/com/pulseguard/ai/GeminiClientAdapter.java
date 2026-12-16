@@ -158,6 +158,20 @@ public class GeminiClientAdapter {
         }
     }
 
+    public AssistantReplyResult streamAssistantReply(String sys, String ctx, Consumer<String> onDelta) {
+        return serverChain.executeWithFallback(c -> c.provider() == Provider.GEMINI
+                ? emitGeminiAsOneDelta(resolveServerGeminiClient(c.apiKey()), c.model(), sys, ctx, onDelta)
+                : MultiProviderLlmClient.streamChat(c.provider(), c.apiKey(), c.model(), sys, ctx, onDelta),
+                Instant.now());
+    }
+
+    private AssistantReplyResult emitGeminiAsOneDelta(
+            Client target, String targetModel, String sys, String ctx, Consumer<String> onDelta) {
+        AssistantReplyResult full = invokeGeminiAssistant(target, targetModel, sys, ctx, false);
+        onDelta.accept(full.answer());
+        return full;
+    }
+
     private GenerationResult invokeGeminiDrift(Client target, String targetModel, String prompt) {
         try {
             GenerateContentConfig config = GenerateContentConfig.builder()
