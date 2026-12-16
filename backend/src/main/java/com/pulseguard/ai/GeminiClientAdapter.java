@@ -59,14 +59,14 @@ public class GeminiClientAdapter {
 
     public GeminiClientAdapter(
             String apiKey, String model, String embeddingModel, int embeddingDimensions, JsonMapper jsonMapper) {
-        this("", "llama-3.1-8b-instant", "", "meta/llama-3.1-8b-instruct", "", "openai/gpt-4o-mini",
+        this("", "", "", "meta/llama-3.1-8b-instruct", "", "openai/gpt-4o-mini",
                 apiKey, model, "", embeddingModel, embeddingDimensions, jsonMapper);
     }
 
     @Autowired
     public GeminiClientAdapter(
             @Value("${pulseguard.ai.groq-api-key:}") String groqApiKey,
-            @Value("${pulseguard.ai.groq-model:llama-3.1-8b-instant}") String groqModel,
+            @Value("${pulseguard.ai.groq-model:openai/gpt-oss-20b}") String groqModel,
             @Value("${pulseguard.ai.nvidia-api-key:}") String nvidiaApiKey,
             @Value("${pulseguard.ai.nvidia-model:meta/llama-3.1-8b-instruct}") String nvidiaModel,
             @Value("${pulseguard.ai.openrouter-api-key:}") String openRouterApiKey,

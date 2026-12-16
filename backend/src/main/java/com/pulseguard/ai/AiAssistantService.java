@@ -222,7 +222,9 @@ public class AiAssistantService {
 
     private void recordUsage(UUID userId, UUID incidentId, AssistantReplyResult reply, long startNs) {
         int latencyMs = (int) Math.max(0L, (System.nanoTime() - startNs) / 1_000_000L);
-        String model = (reply.modelName() == null || reply.modelName().isBlank()) ? "llama-3.1-8b-instant" : reply.modelName();
+        String model = (reply.modelName() == null || reply.modelName().isBlank())
+                ? MultiProviderLlmClient.defaultFastModel(Provider.GROQ)
+                : reply.modelName();
         BigDecimal inCost = BigDecimal.valueOf(reply.promptTokens()).divide(BigDecimal.valueOf(1000), 6, RoundingMode.HALF_UP).multiply(INPUT_USD_PER_1K);
         BigDecimal outCost = BigDecimal.valueOf(reply.completionTokens()).divide(BigDecimal.valueOf(1000), 6, RoundingMode.HALF_UP).multiply(OUTPUT_USD_PER_1K);
         usageLogRepository.save(new AiUsageLogEntity(

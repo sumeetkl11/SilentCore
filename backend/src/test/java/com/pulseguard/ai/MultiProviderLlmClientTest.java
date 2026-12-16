@@ -32,7 +32,7 @@ class MultiProviderLlmClientTest {
 
     @Test
     void usesLightweightLowTokenDefaultsAndMapsHttpFailuresSafely() {
-        assertThat(MultiProviderLlmClient.defaultFastModel(Provider.GROQ)).isEqualTo("llama-3.1-8b-instant");
+        assertThat(MultiProviderLlmClient.defaultFastModel(Provider.GROQ)).isEqualTo("openai/gpt-oss-20b");
         assertThat(MultiProviderLlmClient.defaultFastModel(Provider.NVIDIA)).isEqualTo("meta/llama-3.1-8b-instruct");
 
         assertThat(MultiProviderLlmClient.mapHttpFailure(Provider.NVIDIA, "meta/llama-3.1-8b-instruct", 401).getMessage())
@@ -41,7 +41,7 @@ class MultiProviderLlmClientTest {
         assertThat(MultiProviderLlmClient.mapHttpFailure(Provider.GROQ, "bad-model", 404).getMessage())
                 .contains("bad-model")
                 .contains("HTTP 404");
-        assertThat(MultiProviderLlmClient.mapHttpFailure(Provider.GROQ, "llama-3.1-8b-instant", 429).getMessage())
+        assertThat(MultiProviderLlmClient.mapHttpFailure(Provider.GROQ, "openai/gpt-oss-20b", 429).getMessage())
                 .contains("quota exceeded");
     }
 }

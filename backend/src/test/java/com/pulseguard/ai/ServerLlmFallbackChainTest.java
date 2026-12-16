@@ -18,7 +18,7 @@ class ServerLlmFallbackChainTest {
     @Test
     void buildsOrderedPoolAndDeduplicatesExtraFallbackCsvKeys() {
         ServerLlmFallbackChain chain = ServerLlmFallbackChain.fromKeys(
-                "gsk_primary_12345678", "llama-3.1-8b-instant",
+                "gsk_primary_12345678", "openai/gpt-oss-20b",
                 "nvapi-secondary-123456", "",
                 "", "",
                 "AIzaGeminiKey123456789", "gemini-2.5-flash",
@@ -26,13 +26,13 @@ class ServerLlmFallbackChainTest {
 
         assertThat(chain.candidates()).extracting(ServerLlmFallbackChain.Candidate::provider)
                 .containsExactly(Provider.GROQ, Provider.NVIDIA, Provider.GEMINI, Provider.OPENROUTER);
-        assertThat(chain.primaryModelOr("fallback")).isEqualTo("llama-3.1-8b-instant");
+        assertThat(chain.primaryModelOr("fallback")).isEqualTo("openai/gpt-oss-20b");
     }
 
     @Test
     void failsOverAutomaticallyOnRateLimitAndSkipsCoolingCandidateOnNextCall() {
         ServerLlmFallbackChain chain = ServerLlmFallbackChain.fromKeys(
-                "gsk_rate_limited_1234", "llama-3.1-8b-instant",
+                "gsk_rate_limited_1234", "openai/gpt-oss-20b",
                 "nvapi-healthy-1234567", "meta/llama-3.1-8b-instruct",
                 "", "", "", "", "");
 
@@ -64,7 +64,7 @@ class ServerLlmFallbackChainTest {
         String k1 = "gsk_secret_one_123456";
         String k2 = "AIzaSecretTwo12345678";
         ServerLlmFallbackChain chain = ServerLlmFallbackChain.fromKeys(
-                k1, "llama-3.1-8b-instant", "", "", "", "", k2, "gemini-2.5-flash", "");
+                k1, "openai/gpt-oss-20b", "", "", "", "", k2, "gemini-2.5-flash", "");
 
         assertThatThrownBy(() -> chain.executeWithFallback(c -> {
             throw new RuntimeException("Upstream failed for key " + c.apiKey());

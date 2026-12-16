@@ -59,7 +59,7 @@ final class MultiProviderLlmClient {
 
     static String defaultFastModel(Provider provider) {
         return switch (provider) {
-            case GROQ -> "llama-3.1-8b-instant";
+            case GROQ -> "openai/gpt-oss-20b";
             case NVIDIA -> "meta/llama-3.1-8b-instruct";
             case OPENAI -> "gpt-4o-mini";
             case ANTHROPIC -> "claude-haiku-4-5-20251001";
@@ -67,6 +67,43 @@ final class MultiProviderLlmClient {
             case GEMINI -> "gemini-2.5-flash";
         };
     }
+
+    /**
+     * Resolve a chat-able model dynamically from the provider's live /models catalog.
+     * Cached 1h TTL per provider. Returns "" if discovery fails or no valid model found.
+     * Caller should fall back to defaultFastModel(provider) when result is blank.
+     */
+    static String resolveChatModel(Provider provider, String apiKey) {
+        if (apiKey == null || apiKey.isBlank()) return "";
+        // Lazy init cache
+        var cache = holder.computeIfAbsent(provider, p -> new ConcurrentHashMap<String, Instant>());
+        var entry = cache.get(apiKey.hashCode() % 1000); // simplified shard key
+        if (entry != null && !Instant.now().isAfter(entry.expiresAt())) {
+            return entry.modelId;
+        }
+        try {
+            LlmModelCatalogService catalog = new LlmModelCatalogService();
+            ModelCatalogResponse resp = catalog.discoverModels(apiKey, provider.name());
+            List<String> chatModels = resp.models().stream()
+                    .filter(m -> !m.id().isBlank())
+                    .map(DiscoveredModelDto::id)
+                    .toList();
+            if (chatModels.isEmpty()) return "";
+            // pick first (already ranked lightweight-first)
+            String chosen = chatModels.get(0);
+            // update cache
+            cache.computeIfAbsent(apiKey.hashCode() % 1000, k -> new CacheEntry()).expiresAt = Instant.now().plusSeconds(3600);
+            cache.get(apiKey.hashCode() % 1000).modelId = chosen;
+            return chosen;
+        } catch (Exception ex) {
+            log.warn("Dynamic model resolution failed for {}: {}", provider, ex.toString());
+            return "";
+        }
+    }
+
+    // holder for per-provider per-key cache (simplified — 1h TTL, sharded by hash)
+    private static final Map<Provider, Map<Integer, CacheEntry>> holder = new ConcurrentHashMap<>();
+    private static class CacheEntry { Instant expiresAt; String modelId; }
 
     static String chatEndpoint(Provider provider) {
         return switch (provider) {
@@ -88,7 +125,10 @@ final class MultiProviderLlmClient {
             String systemPrompt, String userContent, boolean jsonObjectMode) {
         String effectiveModel = (modelOverride != null && !modelOverride.isBlank())
                 ? modelOverride.trim()
-                : defaultFastModel(provider);
+                : LlmModelCatalogService.resolveChatModel(provider, apiKey);
+        if (effectiveModel == null || effectiveModel.isBlank()) {
+            effectiveModel = defaultFastModel(provider);
+        }
         try {
             return switch (provider) {
                 case ANTHROPIC -> callAnthropic(apiKey, effectiveModel, systemPrompt, userContent);
@@ -99,7 +139,22 @@ final class MultiProviderLlmClient {
         } catch (PulseGuardException ex) {
             throw ex;
         } catch (RestClientResponseException ex) {
-            throw mapHttpFailure(provider, effectiveModel, ex.getStatusCode().value());
+            int status = ex.getStatusCode().value();
+            // 404 self-heal: if model not found, try live catalog resolution + one retry
+            if (status == 404 && apiKey != null && !apiKey.isBlank()) {
+                String healed = LlmModelCatalogService.resolveChatModel(provider, apiKey);
+                if (healed != null && !healed.isBlank() && !healed.equalsIgnoreCase(effectiveModel)) {
+                    log.warn("{} model {} returned 404; auto-retrying with live recommended model {}", provider, effectiveModel, healed);
+                    effectiveModel = healed;
+                    return switch (provider) {
+                        case ANTHROPIC -> callAnthropic(apiKey, effectiveModel, systemPrompt, userContent);
+                        case GROQ, NVIDIA, OPENROUTER, OPENAI -> callOpenAiCompatible(
+                                chatEndpoint(provider), effectiveModel, apiKey, systemPrompt, userContent, jsonObjectMode);
+                        case GEMINI -> throw new IllegalArgumentException("GEMINI must be handled by GeminiClientAdapter");
+                    };
+                }
+            }
+            throw mapHttpFailure(provider, effectiveModel, status);
         } catch (RuntimeException ex) {
             log.warn("{} request failed ({}): {}", provider, effectiveModel, ex.getClass().getSimpleName());
             throw new PulseGuardException(

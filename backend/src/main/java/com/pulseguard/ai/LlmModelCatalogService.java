@@ -8,19 +8,17 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
-import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Discovers live, chat-capable models available to a user's BYOK key (Groq, NVIDIA NIM, OpenAI,
- * Anthropic, OpenRouter, Gemini) and ranks lightweight / low-token models first.
- */
+/** Discovers live, chat-capable models available to a user's BYOK key (Groq, NVIDIA NIM, OpenAI, Anthropic, OpenRouter, Gemini) and ranks lightweight / low-token models first. */
 @Service
 public class LlmModelCatalogService {
 
@@ -30,15 +28,16 @@ public class LlmModelCatalogService {
             "whisper", "tts", "embed", "embedding", "moderation", "dall-e", "image",
             "audio", "realtime", "sora", "babbage", "davinci", "guard", "rerank", "ocr", "translate");
 
-    public record DiscoveredModelDto(String id, boolean lightweight) {
-    }
+    // Per-provider cache for model resolution (1h TTL, keyed by provider + apiKey hash)
+    private static final Map<Provider, Map<Integer, CacheEntry>> resolutionCache = new ConcurrentHashMap<>();
+
+    public record DiscoveredModelDto(String id, boolean lightweight) { }
 
     public record ModelCatalogResponse(
             String provider,
             String recommendedModel,
             List<DiscoveredModelDto> models
-    ) {
-    }
+    ) { }
 
     private final RestClient http;
 
@@ -49,6 +48,45 @@ public class LlmModelCatalogService {
     LlmModelCatalogService(RestClient http) {
         this.http = http;
     }
+
+    /**
+     * Dynamically resolves a valid chat model from the provider's live /models endpoint.
+     * Returns the top-ranked lightweight model, or "" if discovery fails.
+     * Caches result 1 hour per provider+key.
+     */
+    static String resolveChatModel(Provider provider, String apiKey) {
+        if (apiKey == null || apiKey.isBlank()) return "";
+        int shard = Math.abs(apiKey.hashCode() % 1000);
+        @SuppressWarnings("unchecked")
+        Map<Integer, CacheEntry> cacheMap = (Map<Integer, CacheEntry>) resolutionCache.computeIfAbsent(provider, k -> new ConcurrentHashMap<>());
+        CacheEntry entry = cacheMap.get(shard);
+        if (entry != null && !Instant.now().isAfter(entry.expiresAt)) {
+            return entry.modelId;
+        }
+        try {
+            JsonNode root = fetchModelsJson(provider, apiKey);
+            List<String> rawIds = extractModelIds(provider, root);
+            List<DiscoveredModelDto> sorted = rankChatModels(provider, rawIds);
+            String chosen = sorted.isEmpty() ? "" : sorted.get(0).id();
+            // update cache
+            cacheMap.computeIfAbsent(shard, k -> new CacheEntry()).expiresAt = Instant.now().plusSeconds(3600);
+            cacheMap.get(shard).modelId = chosen;
+            return chosen;
+        } catch (Exception ex) {
+            log.warn("Dynamic model resolution failed for {}: {}", provider, ex.toString());
+            return "";
+        }
+    }
+
+    static class CacheEntry { Instant expiresAt; String modelId; }
+
+    public record DiscoveredModelDto(String id, boolean lightweight) { }
+
+    public record ModelCatalogResponse(
+            String provider,
+            String recommendedModel,
+            List<DiscoveredModelDto> models
+    ) { }
 
     public ModelCatalogResponse discoverModels(String apiKey, String explicitProvider) {
         if (apiKey == null || apiKey.isBlank()) {
@@ -154,6 +192,6 @@ public class LlmModelCatalogService {
         return lower.contains("instant") || lower.contains("mini") || lower.contains("flash-lite")
                 || lower.contains("flash") || lower.contains("haiku") || lower.contains("8b")
                 || lower.contains("7b") || lower.contains("3b") || lower.contains("small")
-                || lower.contains("nano");
+                || lower.contains("nano") || lower.contains("gpt-oss");
     }
 }
