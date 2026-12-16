@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { AlertCircle, BookOpen, Send, Shield, Sparkles, Wrench } from "lucide-react";
+import { BookOpen, Loader2, Send, Shield, Sparkles, Wrench } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
-import { ApiError } from "../../shared/api/apiClient";
 import { useIncidents } from "../incidents/useIncidents";
 import {
   useAiKeyStatus,
@@ -9,6 +8,7 @@ import {
   type AssistantMode,
   type AssistantResponse,
 } from "../ai-usage/useAiUsage";
+import { AssistantErrorBanner, AssistantThinkingPanel } from "./AssistantThinkingSteps";
 
 interface ChatTurn {
   id: string;
@@ -35,20 +35,22 @@ export function AiAssistantPage() {
   const [mode, setMode] = useState<AssistantMode>(initialIncidentId ? "INCIDENT_QA" : "HELP_GUIDE");
   const [incidentId, setIncidentId] = useState(initialIncidentId);
   const [question, setQuestion] = useState("");
+  const [lastSubmitted, setLastSubmitted] = useState("");
   const [turns, setTurns] = useState<ChatTurn[]>([]);
 
   const incidents = useIncidents({}).data ?? [];
-  const usingByok = useAiKeyStatus().data?.configured ?? false;
+  const keyStatus = useAiKeyStatus().data;
+  const usingByok = keyStatus?.configured ?? false;
   const askAssistant = useAskAssistant();
 
   const selectedIncidentId = incidentId || incidents[0]?.id || "";
   const lastRemaining = turns[turns.length - 1]?.response.dailyRemaining ?? null;
   const canSubmit = !askAssistant.isPending && (mode === "HELP_GUIDE" || Boolean(selectedIncidentId));
-  const isQuotaError = askAssistant.error instanceof ApiError && askAssistant.error.errorCode === "QUOTA_EXCEEDED";
 
   const submitQuestion = (text: string) => {
     const trimmed = text.trim();
     if (trimmed.length < 3 || (mode === "INCIDENT_QA" && !selectedIncidentId)) return;
+    setLastSubmitted(trimmed);
     askAssistant.mutate(
       { mode, incidentId: mode === "INCIDENT_QA" ? selectedIncidentId : null, question: trimmed },
       {
@@ -96,7 +98,7 @@ export function AiAssistantPage() {
           <Shield className="h-3.5 w-3.5 text-[var(--pg-accent)]" strokeWidth={1.5} aria-hidden="true" />
           <span>
             {usingByok
-              ? "BYOK key active"
+              ? `BYOK · ${keyStatus?.provider ?? "Custom"} (${keyStatus?.model ?? "default"})`
               : lastRemaining !== null
                 ? `${lastRemaining} free calls left today`
                 : "Free tier: 10/day · Manage BYOK"}
@@ -192,7 +194,11 @@ export function AiAssistantPage() {
               disabled={!canSubmit || question.trim().length < 3}
               className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--pg-accent)] px-4 text-sm font-medium text-[var(--pg-accent-ink)] hover:opacity-90 disabled:opacity-50"
             >
-              <Send className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              {askAssistant.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Send className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              )}
               <span>{askAssistant.isPending ? "Thinking..." : "Ask"}</span>
             </button>
           </div>
@@ -201,18 +207,13 @@ export function AiAssistantPage() {
           </p>
         </form>
 
+        {askAssistant.isPending ? <AssistantThinkingPanel mode={mode} /> : null}
+
         {askAssistant.isError ? (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/35 bg-red-500/10 p-3.5 text-sm text-[var(--pg-danger)]">
-            <span className="flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
-              <span>{askAssistant.error instanceof Error ? askAssistant.error.message : "Unable to get an assistant response."}</span>
-            </span>
-            {isQuotaError ? (
-              <Link to="/settings" className="rounded-md border border-red-500/40 px-2.5 py-1 text-xs font-medium underline">
-                Add BYOK key in Settings
-              </Link>
-            ) : null}
-          </div>
+          <AssistantErrorBanner
+            error={askAssistant.error}
+            onRetry={lastSubmitted.length >= 3 ? () => submitQuestion(lastSubmitted) : undefined}
+          />
         ) : null}
       </div>
 

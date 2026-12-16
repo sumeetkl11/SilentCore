@@ -9,6 +9,25 @@ export type AssistantMode = "INCIDENT_QA" | "HELP_GUIDE";
 export interface AiKeyStatusDto {
   configured: boolean;
   maskedKey: string | null;
+  provider?: string | null;
+  model?: string | null;
+}
+
+export interface SaveAiKeyPayload {
+  apiKey?: string;
+  provider?: string;
+  model?: string;
+}
+
+export interface DiscoveredModelDto {
+  id: string;
+  lightweight: boolean;
+}
+
+export interface ModelCatalogResponse {
+  provider: string;
+  recommendedModel: string;
+  models: DiscoveredModelDto[];
 }
 
 export interface AssistantRequest {
@@ -44,22 +63,35 @@ export function useAiKeyStatus() {
   });
 }
 
+export function useDiscoverAiModels() {
+  return useMutation({
+    mutationFn: (payload: { apiKey?: string; provider?: string }) =>
+      apiRequest<ModelCatalogResponse>("/api/v1/settings/ai-key/models", {
+        method: "POST",
+        body: payload,
+      }),
+  });
+}
+
 export function useSaveAiKey() {
   const queryClient = useQueryClient();
   const pushToast = useUiStore((s) => s.pushToast);
 
   return useMutation({
-    mutationFn: (apiKey: string) =>
-      apiRequest<AiKeyStatusDto>("/api/v1/settings/ai-key", {
+    mutationFn: (input: string | SaveAiKeyPayload) => {
+      const body = typeof input === "string" ? { apiKey: input } : input;
+      return apiRequest<AiKeyStatusDto>("/api/v1/settings/ai-key", {
         method: "PUT",
-        body: { apiKey },
-      }),
+        body,
+      });
+    },
     onSuccess: (status) => {
       queryClient.setQueryData(AI_KEY_QUERY_KEY, status);
-      pushToast("success", "Gemini BYOK key encrypted and saved.");
+      const label = status.provider && status.model ? ` (${status.provider}: ${status.model})` : "";
+      pushToast("success", `BYOK LLM config encrypted and saved${label}.`);
     },
     onError: (err) => {
-      pushToast("error", err instanceof Error ? err.message : "Failed to save Gemini API key.");
+      pushToast("error", err instanceof Error ? err.message : "Failed to save LLM API configuration.");
     },
   });
 }
@@ -74,11 +106,13 @@ export function useDeleteAiKey() {
       queryClient.setQueryData<AiKeyStatusDto>(AI_KEY_QUERY_KEY, {
         configured: false,
         maskedKey: null,
+        provider: null,
+        model: null,
       });
-      pushToast("info", "Saved Gemini API key removed.");
+      pushToast("info", "Saved LLM API key removed.");
     },
     onError: (err) => {
-      pushToast("error", err instanceof Error ? err.message : "Failed to remove Gemini API key.");
+      pushToast("error", err instanceof Error ? err.message : "Failed to remove LLM API key.");
     },
   });
 }
