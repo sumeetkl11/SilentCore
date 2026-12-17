@@ -44,6 +44,7 @@ export interface AssistantResponse {
   usedByokKey: boolean;
   dailyRemaining: number | null;
   citations: string[];
+  truncated?: boolean;
 }
 
 const AI_KEY_QUERY_KEY = ["settings", "ai-key"] as const;
