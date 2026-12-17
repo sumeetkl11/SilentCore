@@ -96,10 +96,10 @@
     "semantic_hash": "54207c0c3ef4fd7d0a5bb66f309d3284"
   },
   "backend/pom.xml": {
-    "mtime": 1797083170.2872972,
-    "seen": 1797234778.8564787,
-    "ast_hash": "0312a7c01f0010fc4347c0f433971d27",
-    "semantic_hash": "0312a7c01f0010fc4347c0f433971d27"
+    "mtime": 1797277876.2092414,
+    "seen": 1797524746.8215187,
+    "ast_hash": "21b31cbb4ee617f50e42b2cf194c12e9",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/PulseGuardApplication.java": {
     "mtime": 1797082072.113075,
@@ -120,10 +120,10 @@
     "semantic_hash": "e2d0c407c64e9e1e0e7d0f770ce7d71e"
   },
   "backend/src/main/java/com/pulseguard/ai/AiUsageLogEntity.java": {
-    "mtime": 1797087540.844684,
-    "seen": 1797234778.8564787,
-    "ast_hash": "e1c032814fe22c4c3bf57328c559cf6a",
-    "semantic_hash": "e1c032814fe22c4c3bf57328c559cf6a"
+    "mtime": 1797263097.8374977,
+    "seen": 1797524746.822081,
+    "ast_hash": "63cb2ef6d6257309601ae9a9cea95780",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/ai/AiUsageLogRepository.java": {
     "mtime": 1797087540.844684,
@@ -132,58 +132,58 @@
     "semantic_hash": "0764e0e71dc5d33aa8481922dd50387e"
   },
   "backend/src/main/java/com/pulseguard/ai/DriftExplainerService.java": {
-    "mtime": 1797087540.845688,
-    "seen": 1797234778.8564787,
-    "ast_hash": "ab855f9d52c80341889a7ff76d0225af",
-    "semantic_hash": "ab855f9d52c80341889a7ff76d0225af"
+    "mtime": 1797435595.7160468,
+    "seen": 1797524746.822081,
+    "ast_hash": "f23c047b123bfc8dc425859431ec5879",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/ai/GeminiClientAdapter.java": {
-    "mtime": 1797087540.845688,
-    "seen": 1797234778.8564787,
-    "ast_hash": "9c951db7861147eaf46481d0e7566b11",
-    "semantic_hash": "9c951db7861147eaf46481d0e7566b11"
+    "mtime": 1797524678.6074069,
+    "seen": 1797524746.822081,
+    "ast_hash": "f7c2aa51ed834167df420344bd82e09b",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/ai/IncidentMemoryEntity.java": {
-    "mtime": 1797087540.845688,
-    "seen": 1797234778.8564787,
-    "ast_hash": "b4b5f8b6f4f478725899fda65636b0c4",
-    "semantic_hash": "b4b5f8b6f4f478725899fda65636b0c4"
+    "mtime": 1797265942.3624606,
+    "seen": 1797524746.822081,
+    "ast_hash": "9b2f162689a5e784b44c5097f9c00791",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/ai/IncidentMemoryRepository.java": {
-    "mtime": 1797087540.8469605,
-    "seen": 1797234778.8564787,
-    "ast_hash": "55c3701ccabe1fd4087e418e58eb9295",
-    "semantic_hash": "55c3701ccabe1fd4087e418e58eb9295"
+    "mtime": 1797266316.34991,
+    "seen": 1797524746.822081,
+    "ast_hash": "7e07ff3b81c1d339a7c72283cc4a3778",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/ai/IncidentMemoryService.java": {
-    "mtime": 1797087540.8469605,
-    "seen": 1797234778.8564787,
-    "ast_hash": "d06eb25e514565d9a1eee874fddce5a0",
-    "semantic_hash": "d06eb25e514565d9a1eee874fddce5a0"
+    "mtime": 1797266441.664071,
+    "seen": 1797524746.822081,
+    "ast_hash": "469cd6519ef8faf581014731903ab2fc",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/alert/AlertChannelController.java": {
-    "mtime": 1797087540.792607,
-    "seen": 1797234778.8564787,
-    "ast_hash": "69ce35a1b00a231806f87b62ac11dd30",
-    "semantic_hash": "69ce35a1b00a231806f87b62ac11dd30"
+    "mtime": 1797420662.7794821,
+    "seen": 1797524746.822081,
+    "ast_hash": "39f3356394dc6f666682d7668b868183",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/alert/AlertChannelEntity.java": {
-    "mtime": 1797087540.792607,
-    "seen": 1797234778.8564787,
-    "ast_hash": "80934b07f87b381a359ba4fc5367fb18",
-    "semantic_hash": "80934b07f87b381a359ba4fc5367fb18"
+    "mtime": 1797265942.0824335,
+    "seen": 1797524746.822081,
+    "ast_hash": "61d83eacdbce4399af801a25acfd9926",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/alert/AlertChannelRepository.java": {
-    "mtime": 1797087540.792607,
-    "seen": 1797234778.8564787,
-    "ast_hash": "2dab1c906bb784383c595a4df0a3eea9",
-    "semantic_hash": "2dab1c906bb784383c595a4df0a3eea9"
+    "mtime": 1797265942.2416897,
+    "seen": 1797524746.822081,
+    "ast_hash": "929dc4c974872ea5c7cd420ad167a88e",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/alert/AlertConsumer.java": {
-    "mtime": 1797087540.7936735,
-    "seen": 1797234778.8564787,
-    "ast_hash": "090aa7f546e402149876ded17f04ab54",
-    "semantic_hash": "090aa7f546e402149876ded17f04ab54"
+    "mtime": 1797278099.8933606,
+    "seen": 1797524746.822081,
+    "ast_hash": "fd9bd8eb5ce65f4fc0465218fe8ed094",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/alert/AlertDeliveryEntity.java": {
     "mtime": 1797087540.7936735,
@@ -198,10 +198,10 @@
     "semantic_hash": "d5fb8c8e1f067295b36b7951da1ae14d"
   },
   "backend/src/main/java/com/pulseguard/alert/AlertDtos.java": {
-    "mtime": 1797087540.794549,
-    "seen": 1797234778.8564787,
-    "ast_hash": "72f7714510f2ae72e37cad71b70c3e7b",
-    "semantic_hash": "72f7714510f2ae72e37cad71b70c3e7b"
+    "mtime": 1797251295.7635233,
+    "seen": 1797524746.822081,
+    "ast_hash": "9f6253410e819e150918500a48481891",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/alert/CooldownService.java": {
     "mtime": 1797087540.794549,
@@ -210,94 +210,94 @@
     "semantic_hash": "2c887ec738bc5b5b65c4c0dcb64435a7"
   },
   "backend/src/main/java/com/pulseguard/alert/ResendEmailClient.java": {
-    "mtime": 1797087540.794549,
-    "seen": 1797234778.8564787,
-    "ast_hash": "cff48fda59948827c45744c06393e80b",
-    "semantic_hash": "cff48fda59948827c45744c06393e80b"
+    "mtime": 1797425547.722318,
+    "seen": 1797524746.822641,
+    "ast_hash": "c57a53c9b78de7a9a272f4448455efa6",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/alert/WebhookAlertClient.java": {
-    "mtime": 1797087540.794549,
-    "seen": 1797234778.8564787,
-    "ast_hash": "61a5781121ac61f4d8f7fc34d8f1be1e",
-    "semantic_hash": "61a5781121ac61f4d8f7fc34d8f1be1e"
+    "mtime": 1797277876.3297877,
+    "seen": 1797524746.822641,
+    "ast_hash": "cd800f474c54149b0ebdb653c1047d4d",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/auth/AuthController.java": {
-    "mtime": 1797082560.0473092,
-    "seen": 1797234778.8564787,
-    "ast_hash": "8dbd89cb81444e5d5ef95988cacc06d7",
-    "semantic_hash": "8dbd89cb81444e5d5ef95988cacc06d7"
+    "mtime": 1797264824.997309,
+    "seen": 1797524746.822641,
+    "ast_hash": "3e1b203d9b9e93b2400776b3eada6759",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/auth/AuthDtos.java": {
-    "mtime": 1797082559.2053785,
-    "seen": 1797234778.8564787,
-    "ast_hash": "edc5b427877c9d774d83fe0f41363b00",
-    "semantic_hash": "edc5b427877c9d774d83fe0f41363b00"
+    "mtime": 1797277681.1129344,
+    "seen": 1797524746.822641,
+    "ast_hash": "cfbb9a5e45a535b004224f22f4230748",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/auth/AuthService.java": {
-    "mtime": 1797083200.5300884,
-    "seen": 1797234778.8564787,
-    "ast_hash": "8e424ab2744b61f54ea78f97c7c5fe9f",
-    "semantic_hash": "8e424ab2744b61f54ea78f97c7c5fe9f"
+    "mtime": 1797277681.202196,
+    "seen": 1797524746.822641,
+    "ast_hash": "b654c1a4ff6285666003ba557f8bef96",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/auth/NimbusSecurityConfig.java": {
-    "mtime": 1797083200.4375734,
-    "seen": 1797234778.8564787,
-    "ast_hash": "4143b8142a2219716bd5509de5d14c77",
-    "semantic_hash": "4143b8142a2219716bd5509de5d14c77"
+    "mtime": 1797270119.2615466,
+    "seen": 1797524746.822641,
+    "ast_hash": "48af9912751fc4d946cd46c667a82bdf",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/auth/RefreshSessionEntity.java": {
-    "mtime": 1797082558.3725147,
-    "seen": 1797234778.8564787,
-    "ast_hash": "4bd100badc1e123065e3a02803c4bc10",
-    "semantic_hash": "4bd100badc1e123065e3a02803c4bc10"
+    "mtime": 1797264802.5130737,
+    "seen": 1797524746.822641,
+    "ast_hash": "d895896f8e441eff9e35705a57580170",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/auth/RefreshSessionRepository.java": {
-    "mtime": 1797082723.987634,
-    "seen": 1797234778.8564787,
-    "ast_hash": "a7ff2fcd837eaaf4c22488a300d267ff",
-    "semantic_hash": "a7ff2fcd837eaaf4c22488a300d267ff"
+    "mtime": 1797264802.948551,
+    "seen": 1797524746.822641,
+    "ast_hash": "4434afed885d1353b9ba187d185fac8b",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/auth/UserEntity.java": {
-    "mtime": 1797082558.0985458,
-    "seen": 1797234778.8564787,
-    "ast_hash": "d8128864cd1fd93cc10b555a54657a99",
-    "semantic_hash": "d8128864cd1fd93cc10b555a54657a99"
+    "mtime": 1797265128.4843657,
+    "seen": 1797524746.822641,
+    "ast_hash": "0e0d702be2769752f05aa8b1405fa30a",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/auth/UserRepository.java": {
-    "mtime": 1797082558.6124518,
-    "seen": 1797234778.8564787,
-    "ast_hash": "f24804e9a0ee56da2579b6d9a60bfa10",
-    "semantic_hash": "f24804e9a0ee56da2579b6d9a60bfa10"
+    "mtime": 1797265128.5797672,
+    "seen": 1797524746.822641,
+    "ast_hash": "9ee635b328f8a3b82d0005dd125dcb93",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/chaos/ChaosController.java": {
-    "mtime": 1797086556.131057,
-    "seen": 1797234778.8564787,
-    "ast_hash": "3208fb1191fca5627d0358f58982317b",
-    "semantic_hash": "3208fb1191fca5627d0358f58982317b"
+    "mtime": 1797259828.9356751,
+    "seen": 1797524746.822641,
+    "ast_hash": "16746d6d5e7f497e9899d58bfaee69e1",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/chaos/ChaosStateService.java": {
-    "mtime": 1797086556.131057,
-    "seen": 1797234778.8564787,
-    "ast_hash": "af063258f14e164d9f89452a75dfedc3",
-    "semantic_hash": "af063258f14e164d9f89452a75dfedc3"
+    "mtime": 1797259828.9008558,
+    "seen": 1797524746.822641,
+    "ast_hash": "1ec244469aea0e5b7c3ca3732acfd7ff",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/checker/CheckEvents.java": {
-    "mtime": 1797086556.0800445,
-    "seen": 1797234778.8564787,
-    "ast_hash": "be693de6ab4e2cb22f3569619e6ce9f0",
-    "semantic_hash": "be693de6ab4e2cb22f3569619e6ce9f0"
+    "mtime": 1797268897.384041,
+    "seen": 1797524746.822641,
+    "ast_hash": "ed6d32af1f5d9b8b27003c4813f47946",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/checker/CheckResultEntity.java": {
-    "mtime": 1797085995.016159,
-    "seen": 1797234778.8564787,
-    "ast_hash": "6a529fe579b33daf1d9ac107a6b2ce55",
-    "semantic_hash": "6a529fe579b33daf1d9ac107a6b2ce55"
+    "mtime": 1797268897.136691,
+    "seen": 1797524746.822641,
+    "ast_hash": "9576135a05f0e9e5761116e8dbf92425",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/checker/CheckResultRepository.java": {
-    "mtime": 1797085995.016159,
-    "seen": 1797234778.8564787,
-    "ast_hash": "59dea7ac71260509a2525d193f5e5f65",
-    "semantic_hash": "59dea7ac71260509a2525d193f5e5f65"
+    "mtime": 1797278236.756878,
+    "seen": 1797524746.822641,
+    "ast_hash": "0137cb2f403a14ccc0e6d3c10548fc22",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/checker/CheckRollupEntity.java": {
     "mtime": 1797085995.016159,
@@ -312,10 +312,10 @@
     "semantic_hash": "05ccf9ab4ca02847e877cf785ae37896"
   },
   "backend/src/main/java/com/pulseguard/checker/LeaseWorker.java": {
-    "mtime": 1797087672.5016637,
-    "seen": 1797234778.857478,
-    "ast_hash": "5f567514d8d716124a4faa91607e63e1",
-    "semantic_hash": "5f567514d8d716124a4faa91607e63e1"
+    "mtime": 1797277680.7652948,
+    "seen": 1797524746.822641,
+    "ast_hash": "177717e5a5f2d53b37038ae07f8fd640",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/checker/MonitorStateMachine.java": {
     "mtime": 1797085995.0171566,
@@ -324,22 +324,22 @@
     "semantic_hash": "5189c8c6015d7c32a7869898a7e899a3"
   },
   "backend/src/main/java/com/pulseguard/checker/RollupAndRetentionService.java": {
-    "mtime": 1797086556.081026,
-    "seen": 1797234778.857478,
-    "ast_hash": "abc823da733726ba762725e316a4a633",
-    "semantic_hash": "abc823da733726ba762725e316a4a633"
+    "mtime": 1797278236.980882,
+    "seen": 1797524746.822641,
+    "ast_hash": "d281d48d4f4af15f007754c4ca4c806e",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/checker/SafeHttpProber.java": {
-    "mtime": 1797085995.0171566,
-    "seen": 1797234778.857478,
-    "ast_hash": "5490e294e638f3544dd15c16b79d8000",
-    "semantic_hash": "5490e294e638f3544dd15c16b79d8000"
+    "mtime": 1797278237.193555,
+    "seen": 1797524746.822641,
+    "ast_hash": "43b7a426e9e6feb4f333dffb53fa063c",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/checker/StateMachineConsumer.java": {
-    "mtime": 1797086556.081026,
-    "seen": 1797234778.857478,
-    "ast_hash": "01453728a53910dd940b0f0dd232ab90",
-    "semantic_hash": "01453728a53910dd940b0f0dd232ab90"
+    "mtime": 1797278100.0057776,
+    "seen": 1797524746.822641,
+    "ast_hash": "e4e51099bd8bb80d03329533c5af3379",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/common/AesGcmCryptoService.java": {
     "mtime": 1797083200.0908976,
@@ -348,10 +348,10 @@
     "semantic_hash": "8927eeeb0b85999b76d5b8ab3a7b0780"
   },
   "backend/src/main/java/com/pulseguard/common/GlobalExceptionHandler.java": {
-    "mtime": 1797083200.2698455,
-    "seen": 1797234778.857478,
-    "ast_hash": "5c926f9fc3561c01e93ce3d4b8d93832",
-    "semantic_hash": "5c926f9fc3561c01e93ce3d4b8d93832"
+    "mtime": 1797260151.726393,
+    "seen": 1797524746.823255,
+    "ast_hash": "ecdd387559a7c3ed549853406bced29e",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/common/MutationRateLimitFilter.java": {
     "mtime": 1797087779.877218,
@@ -360,10 +360,10 @@
     "semantic_hash": "8e774eeb67e6e7f234652b056fe0235d"
   },
   "backend/src/main/java/com/pulseguard/common/PulseGuardException.java": {
-    "mtime": 1797082360.9319654,
-    "seen": 1797234778.857478,
-    "ast_hash": "7178787393a37a0bd9e11ae4f2d52ad5",
-    "semantic_hash": "7178787393a37a0bd9e11ae4f2d52ad5"
+    "mtime": 1797264802.1630106,
+    "seen": 1797524746.823255,
+    "ast_hash": "1d149fff93f7af2ea9d95efdcbb546aa",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/common/SecurityActor.java": {
     "mtime": 1797082361.4989336,
@@ -372,10 +372,10 @@
     "semantic_hash": "b7d594744827509c4b638d1ba0afd5f0"
   },
   "backend/src/main/java/com/pulseguard/common/SsrfGuard.java": {
-    "mtime": 1797083199.9054768,
-    "seen": 1797234778.857478,
-    "ast_hash": "9b5df96bed11ed3b4cea98d5f8e6252a",
-    "semantic_hash": "9b5df96bed11ed3b4cea98d5f8e6252a"
+    "mtime": 1797259828.8686082,
+    "seen": 1797524746.823255,
+    "ast_hash": "18fceaf19f47ae3c1ba2e3708589fc4f",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/common/TelemetryMeters.java": {
     "mtime": 1797083200.176515,
@@ -390,16 +390,16 @@
     "semantic_hash": "342f61e7506a7ec0c315bd8bbf8616bb"
   },
   "backend/src/main/java/com/pulseguard/drift/BaselineController.java": {
-    "mtime": 1797087540.7448559,
-    "seen": 1797234778.857478,
-    "ast_hash": "b9348d9595f91bbaa6fd94fef26f6283",
-    "semantic_hash": "b9348d9595f91bbaa6fd94fef26f6283"
+    "mtime": 1797266028.236336,
+    "seen": 1797524746.8238287,
+    "ast_hash": "f7bd7fcb006af8cb41e1b1b9e1a7e4dc",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/drift/DriftConsumer.java": {
-    "mtime": 1797087672.980225,
-    "seen": 1797234778.857478,
-    "ast_hash": "2c298a7270834aeece20cc68cf6fe6af",
-    "semantic_hash": "2c298a7270834aeece20cc68cf6fe6af"
+    "mtime": 1797278100.0587363,
+    "seen": 1797524746.8238287,
+    "ast_hash": "c6f36da5498d3fe3bcdf5a8d23aad45d",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/drift/SchemaAstNode.java": {
     "mtime": 1797085994.9682488,
@@ -432,88 +432,88 @@
     "semantic_hash": "fe35f1e0f4efcd8693c872825bc83517"
   },
   "backend/src/main/java/com/pulseguard/incident/IncidentController.java": {
-    "mtime": 1797087644.5066016,
-    "seen": 1797234778.857478,
-    "ast_hash": "8f76fdfb51bff60fca5462787e07b0f2",
-    "semantic_hash": "8f76fdfb51bff60fca5462787e07b0f2"
+    "mtime": 1797266028.0692196,
+    "seen": 1797524746.8238287,
+    "ast_hash": "1398b690210437000cdddc382af32b32",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/incident/IncidentEntity.java": {
-    "mtime": 1797085994.9253256,
-    "seen": 1797234778.857478,
-    "ast_hash": "5548e55c5cd1a9fc797612d2bb3cd7f8",
-    "semantic_hash": "5548e55c5cd1a9fc797612d2bb3cd7f8"
+    "mtime": 1797265941.7880702,
+    "seen": 1797524746.8238287,
+    "ast_hash": "d2a1e7b4356a92373f646023b6d53660",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/incident/IncidentRepository.java": {
-    "mtime": 1797085994.9263518,
-    "seen": 1797234778.857478,
-    "ast_hash": "877283026fecbefe4a16568aea888b09",
-    "semantic_hash": "877283026fecbefe4a16568aea888b09"
+    "mtime": 1797265941.928847,
+    "seen": 1797524746.8238287,
+    "ast_hash": "1c79c21fb1e0c512afb83632f8931af8",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/incident/IncidentService.java": {
-    "mtime": 1797085994.9263518,
-    "seen": 1797234778.857478,
-    "ast_hash": "6699652f45edbbf78a6f9b57b33c5223",
-    "semantic_hash": "6699652f45edbbf78a6f9b57b33c5223"
+    "mtime": 1797266540.4644964,
+    "seen": 1797524746.8238287,
+    "ast_hash": "c2e388bf32a9889765afc61edf408977",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/monitor/MonitorController.java": {
-    "mtime": 1797085994.8757339,
-    "seen": 1797234778.857478,
-    "ast_hash": "b9616feb07b9112d349e7b0bd7edba42",
-    "semantic_hash": "b9616feb07b9112d349e7b0bd7edba42"
+    "mtime": 1797265979.2818727,
+    "seen": 1797524746.8238287,
+    "ast_hash": "d923a1b83069d8308883639723f33bb6",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/monitor/MonitorDtos.java": {
-    "mtime": 1797089253.6236212,
-    "seen": 1797234778.857478,
-    "ast_hash": "77549ebdf5fc3cedd14c437d76a6f6ce",
-    "semantic_hash": "77549ebdf5fc3cedd14c437d76a6f6ce"
+    "mtime": 1797268951.651844,
+    "seen": 1797524746.8238287,
+    "ast_hash": "76b6985c95e37837f5ca0027abf06657",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/monitor/MonitorEntity.java": {
-    "mtime": 1797085994.8757339,
-    "seen": 1797234778.857478,
-    "ast_hash": "76328ce2fce4430f4581b64c61641d80",
-    "semantic_hash": "76328ce2fce4430f4581b64c61641d80"
+    "mtime": 1797268896.887411,
+    "seen": 1797524746.8238287,
+    "ast_hash": "6c901e8cf963666b53fc042afd1ba1ba",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/monitor/MonitorHistoryController.java": {
-    "mtime": 1797086556.0820255,
-    "seen": 1797234778.857478,
-    "ast_hash": "3e57a8138381ba6eece19e861e752b85",
-    "semantic_hash": "3e57a8138381ba6eece19e861e752b85"
+    "mtime": 1797270129.2469583,
+    "seen": 1797524746.8238287,
+    "ast_hash": "c5f897dd70bc003cb35791b37fa96994",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/monitor/MonitorRepository.java": {
-    "mtime": 1797089253.674553,
-    "seen": 1797234778.857478,
-    "ast_hash": "1d3ade0a96537ae3ab14463128394cdd",
-    "semantic_hash": "1d3ade0a96537ae3ab14463128394cdd"
+    "mtime": 1797265941.700694,
+    "seen": 1797524746.8238287,
+    "ast_hash": "b53a9881524691d41222635526c4f7ce",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/monitor/MonitorService.java": {
-    "mtime": 1797089318.084944,
-    "seen": 1797234778.857478,
-    "ast_hash": "ea169975c2fc47dd2d1f7b90ef1b9a7b",
-    "semantic_hash": "ea169975c2fc47dd2d1f7b90ef1b9a7b"
+    "mtime": 1797266442.5168004,
+    "seen": 1797524746.8238287,
+    "ast_hash": "0e8dfa4f582084410569aad465169b50",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/scheduler/SchedulerControlService.java": {
-    "mtime": 1797089253.7362602,
-    "seen": 1797234778.857478,
-    "ast_hash": "c2714713bfdb374f97b49eada7776056",
-    "semantic_hash": "c2714713bfdb374f97b49eada7776056"
+    "mtime": 1797277680.857313,
+    "seen": 1797524746.8238287,
+    "ast_hash": "83c89abb48d9402d869ad3eee4e57be2",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/scheduler/SchedulerController.java": {
-    "mtime": 1797087540.6948779,
-    "seen": 1797234778.857478,
-    "ast_hash": "fecad498ef036754263b300998c0c184",
-    "semantic_hash": "fecad498ef036754263b300998c0c184"
+    "mtime": 1797266059.4372306,
+    "seen": 1797524746.8238287,
+    "ast_hash": "7c451d80415b1107361f78098124e82a",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/scheduler/SchedulerSettingEntity.java": {
-    "mtime": 1797087540.6959906,
-    "seen": 1797234778.857478,
-    "ast_hash": "0a0a0097e9d0d9162c7419287f60a5b4",
-    "semantic_hash": "0a0a0097e9d0d9162c7419287f60a5b4"
+    "mtime": 1797265942.6571574,
+    "seen": 1797524746.8238287,
+    "ast_hash": "4601fd31387778a955e266667d9ea637",
+    "semantic_hash": ""
   },
   "backend/src/main/java/com/pulseguard/scheduler/SchedulerSettingRepository.java": {
-    "mtime": 1797087540.6959906,
-    "seen": 1797234778.857478,
-    "ast_hash": "f4f555d21eea75ca580110508d647404",
-    "semantic_hash": "f4f555d21eea75ca580110508d647404"
+    "mtime": 1797265942.793996,
+    "seen": 1797524746.8238287,
+    "ast_hash": "49239f0f952efb11db1af6700359b2cc",
+    "semantic_hash": ""
   },
   "backend/src/main/resources/application-test.yaml": {
     "mtime": 1797083170.4715815,
@@ -522,28 +522,28 @@
     "semantic_hash": "b88d8218489cbba1ac2ee4aaa6277695"
   },
   "backend/src/main/resources/application.yaml": {
-    "mtime": 1797083170.3984578,
-    "seen": 1797234778.857478,
-    "ast_hash": "579251503efde614cf71a3049bda39b9",
-    "semantic_hash": "579251503efde614cf71a3049bda39b9"
+    "mtime": 1797450711.4076176,
+    "seen": 1797524746.8244412,
+    "ast_hash": "23c02bc3a8b245b4fdacb760328c1391",
+    "semantic_hash": ""
   },
   "backend/src/main/resources/db/migration/V1__core_auth_and_monitors.sql": {
     "mtime": 1797082246.7556229,
     "seen": 1797234778.857478,
-    "ast_hash": "d87c21c448bcf8e063adba3c05946c90",
-    "semantic_hash": "d87c21c448bcf8e063adba3c05946c90"
+    "ast_hash": "",
+    "semantic_hash": ""
   },
   "backend/src/main/resources/db/migration/V2__checks_baselines_and_incidents.sql": {
     "mtime": 1797082284.422425,
     "seen": 1797234778.857478,
-    "ast_hash": "49d7a1f4462c2d54279b118f1fd006cf",
-    "semantic_hash": "49d7a1f4462c2d54279b118f1fd006cf"
+    "ast_hash": "",
+    "semantic_hash": ""
   },
   "backend/src/main/resources/db/migration/V3__alerts_ai_and_pgvector.sql": {
     "mtime": 1797082284.6910543,
     "seen": 1797234778.857478,
-    "ast_hash": "ef046427abaf3e2b512972fa04a182f2",
-    "semantic_hash": "ef046427abaf3e2b512972fa04a182f2"
+    "ast_hash": "",
+    "semantic_hash": ""
   },
   "backend/src/test/java/com/pulseguard/ai/GeminiGracefulDegradationTest.java": {
     "mtime": 1797087540.8469605,
@@ -552,28 +552,28 @@
     "semantic_hash": "bb1e01fca84da987b553c409aa73d75b"
   },
   "backend/src/test/java/com/pulseguard/alert/AlertCooldownAndCircuitTest.java": {
-    "mtime": 1797087540.7956798,
-    "seen": 1797234778.857478,
-    "ast_hash": "58a4198b5894602e579e89f82e5d13ca",
-    "semantic_hash": "58a4198b5894602e579e89f82e5d13ca"
+    "mtime": 1797278100.097187,
+    "seen": 1797524746.8244412,
+    "ast_hash": "b5f0e4bc98b2d4d6e803099a64ec4a9d",
+    "semantic_hash": ""
   },
   "backend/src/test/java/com/pulseguard/auth/AuthRefreshRotationTest.java": {
-    "mtime": 1797083316.9740016,
-    "seen": 1797234778.857478,
-    "ast_hash": "2e8df0a9486182124470c081fb382ea7",
-    "semantic_hash": "2e8df0a9486182124470c081fb382ea7"
+    "mtime": 1797264838.644585,
+    "seen": 1797524746.8244412,
+    "ast_hash": "0fef8821e35007d02ecc8674f8d30842",
+    "semantic_hash": ""
   },
   "backend/src/test/java/com/pulseguard/chaos/ChaosControllerTest.java": {
-    "mtime": 1797086556.131057,
-    "seen": 1797234778.857478,
-    "ast_hash": "7fce0184613d15a5d21afdd22fe58752",
-    "semantic_hash": "7fce0184613d15a5d21afdd22fe58752"
+    "mtime": 1797259852.722985,
+    "seen": 1797524746.8244412,
+    "ast_hash": "a19080ff86f672db6d55216aacee3fe3",
+    "semantic_hash": ""
   },
   "backend/src/test/java/com/pulseguard/checker/LeaseWorkerAndStateConsumerTest.java": {
-    "mtime": 1797086556.0820255,
-    "seen": 1797234778.857478,
-    "ast_hash": "8e0db27344d27204d2b7aaa12c8a0a56",
-    "semantic_hash": "8e0db27344d27204d2b7aaa12c8a0a56"
+    "mtime": 1797277744.091827,
+    "seen": 1797524746.8244412,
+    "ast_hash": "ea42b4612752c0e0dd9b1984f8d1c435",
+    "semantic_hash": ""
   },
   "backend/src/test/java/com/pulseguard/checker/MonitorStateMachineTest.java": {
     "mtime": 1797085995.0171566,
@@ -600,10 +600,10 @@
     "semantic_hash": "166d6cb7b82028a06c1beaace05677c4"
   },
   "backend/src/test/java/com/pulseguard/common/SsrfGuardTest.java": {
-    "mtime": 1797083112.0071397,
-    "seen": 1797234778.857478,
-    "ast_hash": "8252876d771c550c36eaf0416d4a47bc",
-    "semantic_hash": "8252876d771c550c36eaf0416d4a47bc"
+    "mtime": 1797259847.0524485,
+    "seen": 1797524746.8244412,
+    "ast_hash": "dfd224611fd935cf6eb1475dc2701fa7",
+    "semantic_hash": ""
   },
   "backend/src/test/java/com/pulseguard/common/UserRateLimiterTest.java": {
     "mtime": 1797087754.3429272,
@@ -630,10 +630,10 @@
     "semantic_hash": "b86c2b9a8a20b7f9ed9224f0f7b6ce76"
   },
   "backend/src/test/java/com/pulseguard/incident/IncidentServiceTest.java": {
-    "mtime": 1797085994.9263518,
-    "seen": 1797234778.857478,
-    "ast_hash": "0acdea8994a3587caa9aee96bbae3253",
-    "semantic_hash": "0acdea8994a3587caa9aee96bbae3253"
+    "mtime": 1797266448.9955626,
+    "seen": 1797524746.825027,
+    "ast_hash": "4c85f50d8b58de472ec8b952afe2cdbc",
+    "semantic_hash": ""
   },
   "backend/src/test/java/com/pulseguard/monitor/MonitorDetailPayloadTest.java": {
     "mtime": 1797089696.3637583,
@@ -648,10 +648,10 @@
     "semantic_hash": "692f15a659b730b203d8f8e819e74ce9"
   },
   "backend/src/test/java/com/pulseguard/scheduler/SchedulerControlTest.java": {
-    "mtime": 1797087540.6970062,
-    "seen": 1797234778.857478,
-    "ast_hash": "6902b130b01c01d25c81bcd9a9199035",
-    "semantic_hash": "6902b130b01c01d25c81bcd9a9199035"
+    "mtime": 1797277744.4744596,
+    "seen": 1797524746.8255444,
+    "ast_hash": "841a5228d5ca277d95d15e99906c2d80",
+    "semantic_hash": ""
   },
   "compose.yaml": {
     "mtime": 1797082011.1929293,
@@ -660,28 +660,28 @@
     "semantic_hash": "0c78dcf2fd13885f69b8bc23a2489244"
   },
   "frontend/package.json": {
-    "mtime": 1797082107.3588166,
-    "seen": 1797234778.857478,
-    "ast_hash": "35f4b79a568b329913f67f3cdd6a988e",
-    "semantic_hash": "35f4b79a568b329913f67f3cdd6a988e"
+    "mtime": 1797524543.427327,
+    "seen": 1797524746.8255444,
+    "ast_hash": "738742cb7159e9453a4ddd86935bb37d",
+    "semantic_hash": ""
   },
   "frontend/src/features/ai-usage/AiObservabilityPage.tsx": {
-    "mtime": 1797087540.847982,
-    "seen": 1797234778.857478,
-    "ast_hash": "2f4adcc61c65de6b1472730c5dcbf6fe",
-    "semantic_hash": "2f4adcc61c65de6b1472730c5dcbf6fe"
+    "mtime": 1797420662.7891228,
+    "seen": 1797524746.8255444,
+    "ast_hash": "28eb33eef02f8f6149377af9d3265869",
+    "semantic_hash": ""
   },
   "frontend/src/features/ai-usage/useAiUsage.ts": {
-    "mtime": 1797087540.847982,
-    "seen": 1797234778.857478,
-    "ast_hash": "b918e2858d00e9a20edf508c29e0c585",
-    "semantic_hash": "b918e2858d00e9a20edf508c29e0c585"
+    "mtime": 1797524594.4058523,
+    "seen": 1797524746.8255444,
+    "ast_hash": "c2b575ae8c1ecf3af5e3b061f84cf258",
+    "semantic_hash": ""
   },
   "frontend/src/features/alerts/AlertChannelsPage.tsx": {
-    "mtime": 1797086556.182117,
-    "seen": 1797234778.857478,
-    "ast_hash": "59b94a4794d1b0684501f6ab37845dc9",
-    "semantic_hash": "59b94a4794d1b0684501f6ab37845dc9"
+    "mtime": 1797420662.7897236,
+    "seen": 1797524746.8255444,
+    "ast_hash": "3822d42fe605ad3402574348df44bee9",
+    "semantic_hash": ""
   },
   "frontend/src/features/alerts/useAlertChannels.ts": {
     "mtime": 1797086556.182117,
@@ -690,46 +690,46 @@
     "semantic_hash": "d4153f130352a6a3a97ec63b3f02f924"
   },
   "frontend/src/features/auth/LoginPage.tsx": {
-    "mtime": 1797086556.1499186,
-    "seen": 1797234778.857478,
-    "ast_hash": "da378a0054abd9b96ea78b236a697373",
-    "semantic_hash": "da378a0054abd9b96ea78b236a697373"
+    "mtime": 1797420662.696974,
+    "seen": 1797524746.8255444,
+    "ast_hash": "9fc46e76d9a005360cf9b09748a55cdf",
+    "semantic_hash": ""
   },
   "frontend/src/features/auth/ProtectedRoute.tsx": {
-    "mtime": 1797086556.1505156,
-    "seen": 1797234778.857478,
-    "ast_hash": "41ffde2d45538215cf421d82f43aacd6",
-    "semantic_hash": "41ffde2d45538215cf421d82f43aacd6"
+    "mtime": 1797264896.1174276,
+    "seen": 1797524746.8255444,
+    "ast_hash": "f6495797e9582d8cd78ec699c9db754a",
+    "semantic_hash": ""
   },
   "frontend/src/features/auth/RegisterPage.tsx": {
-    "mtime": 1797086556.1511261,
-    "seen": 1797234778.857478,
-    "ast_hash": "190862325057efc5593f2ff6c5589aaf",
-    "semantic_hash": "190862325057efc5593f2ff6c5589aaf"
+    "mtime": 1797264896.257947,
+    "seen": 1797524746.8255444,
+    "ast_hash": "2e9c6abc5419ee703c701978ccf8dae9",
+    "semantic_hash": ""
   },
   "frontend/src/features/chaos/ChaosSimulatorPage.tsx": {
-    "mtime": 1797086556.182117,
-    "seen": 1797234778.857478,
-    "ast_hash": "4bd0f2027282b8b5c5e23d9ae965efc5",
-    "semantic_hash": "4bd0f2027282b8b5c5e23d9ae965efc5"
+    "mtime": 1797260303.5110874,
+    "seen": 1797524746.8255444,
+    "ast_hash": "0feb7be5663a6ff1005ef60061b8d8e9",
+    "semantic_hash": ""
   },
   "frontend/src/features/chaos/useChaos.ts": {
-    "mtime": 1797086556.1837063,
-    "seen": 1797234778.857478,
-    "ast_hash": "2164e7d892b97d8346ace3565e1155f1",
-    "semantic_hash": "2164e7d892b97d8346ace3565e1155f1"
+    "mtime": 1797260125.5751905,
+    "seen": 1797524746.8255444,
+    "ast_hash": "de09e4bf683385a6c233d5c01f77b717",
+    "semantic_hash": ""
   },
   "frontend/src/features/incidents/IncidentDetailPage.tsx": {
-    "mtime": 1797086556.1837063,
-    "seen": 1797234778.857478,
-    "ast_hash": "da165d115a57bada126566383add7cfd",
-    "semantic_hash": "da165d115a57bada126566383add7cfd"
+    "mtime": 1797270218.2795024,
+    "seen": 1797524746.8255444,
+    "ast_hash": "f5be0e59e9258ec83382509ee4552206",
+    "semantic_hash": ""
   },
   "frontend/src/features/incidents/IncidentsPage.tsx": {
-    "mtime": 1797086556.1837063,
-    "seen": 1797234778.857478,
-    "ast_hash": "1ad7b30064606a2d1b30a0a153d79000",
-    "semantic_hash": "1ad7b30064606a2d1b30a0a153d79000"
+    "mtime": 1797420662.737347,
+    "seen": 1797524746.8255444,
+    "ast_hash": "e7406692d9c2b7d98f93baba350b3382",
+    "semantic_hash": ""
   },
   "frontend/src/features/incidents/useIncidents.ts": {
     "mtime": 1797086556.1850798,
@@ -738,34 +738,34 @@
     "semantic_hash": "735a25b59e9e6c13a8ea62d9da79c27f"
   },
   "frontend/src/features/monitors/MonitorDetailPage.tsx": {
-    "mtime": 1797086556.1511261,
-    "seen": 1797234778.857478,
-    "ast_hash": "2fabafb244a87e1c89d11c4cfc826a5b",
-    "semantic_hash": "2fabafb244a87e1c89d11c4cfc826a5b"
+    "mtime": 1797270218.3415754,
+    "seen": 1797524746.8255444,
+    "ast_hash": "eae2956f42c0727054490512c2918b06",
+    "semantic_hash": ""
   },
   "frontend/src/features/monitors/MonitorFormModal.tsx": {
-    "mtime": 1797086556.1516926,
-    "seen": 1797234778.857478,
-    "ast_hash": "9da93fa1df124d48b6bdda16d58434f8",
-    "semantic_hash": "9da93fa1df124d48b6bdda16d58434f8"
+    "mtime": 1797259089.6698778,
+    "seen": 1797524746.8255444,
+    "ast_hash": "568269ce58da2fbe0aa225c7fb183bf3",
+    "semantic_hash": ""
   },
   "frontend/src/features/monitors/MonitorsPage.tsx": {
-    "mtime": 1797086556.1523247,
-    "seen": 1797234778.857478,
-    "ast_hash": "93f9dc0fa233e88b51bd2773c5b71cde",
-    "semantic_hash": "93f9dc0fa233e88b51bd2773c5b71cde"
+    "mtime": 1797420662.738987,
+    "seen": 1797524746.8255444,
+    "ast_hash": "3305eca5b601b48ef65bca8e9a2d2e1e",
+    "semantic_hash": ""
   },
   "frontend/src/features/monitors/useMonitors.ts": {
-    "mtime": 1797086556.1523247,
-    "seen": 1797234778.857478,
-    "ast_hash": "12bf3cb709b60e4fa0e08b08862a01af",
-    "semantic_hash": "12bf3cb709b60e4fa0e08b08862a01af"
+    "mtime": 1797258571.203959,
+    "seen": 1797524746.8255444,
+    "ast_hash": "2953b72111de941efd2612c9799305af",
+    "semantic_hash": ""
   },
   "frontend/src/index.css": {
-    "mtime": 1797083244.7039998,
-    "seen": 1797234778.857478,
-    "ast_hash": "d0dc0aa4ba7588ae1c0d012683952898",
-    "semantic_hash": "d0dc0aa4ba7588ae1c0d012683952898"
+    "mtime": 1797342255.6379545,
+    "seen": 1797524746.8255444,
+    "ast_hash": "5d9048ad8c20d1f20e6b766790b7bbbb",
+    "semantic_hash": ""
   },
   "frontend/src/main.tsx": {
     "mtime": 1797087610.8367078,
@@ -774,16 +774,16 @@
     "semantic_hash": "a94793bf464831a5eca93f27bdc9fb7d"
   },
   "frontend/src/router.tsx": {
-    "mtime": 1797087610.808173,
-    "seen": 1797234778.857478,
-    "ast_hash": "6f598677228351b496a9d8946d4a6991",
-    "semantic_hash": "6f598677228351b496a9d8946d4a6991"
+    "mtime": 1797420662.57263,
+    "seen": 1797524746.826071,
+    "ast_hash": "20276f8deb4f1b324e7b4d04afcd05e9",
+    "semantic_hash": ""
   },
   "frontend/src/shared/api/apiClient.ts": {
-    "mtime": 1797083244.6299825,
-    "seen": 1797234778.857478,
-    "ast_hash": "5e73b9d241c3538c2a88cb7bc3a096c2",
-    "semantic_hash": "5e73b9d241c3538c2a88cb7bc3a096c2"
+    "mtime": 1797342817.0529444,
+    "seen": 1797524746.826071,
+    "ast_hash": "a7144a686af5dbf29b6730dd32452931",
+    "semantic_hash": ""
   },
   "frontend/src/shared/api/queryKeys.ts": {
     "mtime": 1797082183.3006136,
@@ -792,16 +792,16 @@
     "semantic_hash": "d3d202a367c5080ecabe43eb036bd935"
   },
   "frontend/src/shared/api/types.ts": {
-    "mtime": 1797082183.1392467,
-    "seen": 1797234778.857478,
-    "ast_hash": "e96321c70c934eed73b72f1404dbd9c9",
-    "semantic_hash": "e96321c70c934eed73b72f1404dbd9c9"
+    "mtime": 1797277698.290772,
+    "seen": 1797524746.826071,
+    "ast_hash": "63ea180253576b77ac311b860cb488e2",
+    "semantic_hash": ""
   },
   "frontend/src/shared/store/authStore.ts": {
-    "mtime": 1797082183.5808003,
-    "seen": 1797234778.857478,
-    "ast_hash": "27188573e436d692f3717fa417f00a9b",
-    "semantic_hash": "27188573e436d692f3717fa417f00a9b"
+    "mtime": 1797264872.24409,
+    "seen": 1797524746.826071,
+    "ast_hash": "c46413c1506e736fbf3c0478f02782d6",
+    "semantic_hash": ""
   },
   "frontend/src/shared/store/uiStore.ts": {
     "mtime": 1797082183.8677385,
@@ -810,10 +810,10 @@
     "semantic_hash": "0e1c3e452fbecc68b76d7bf60f64b675"
   },
   "frontend/src/shared/ui/AppShell.tsx": {
-    "mtime": 1797086556.1528819,
-    "seen": 1797234778.857478,
-    "ast_hash": "63071a0f2d03576cfe7e7fa7cd664e78",
-    "semantic_hash": "63071a0f2d03576cfe7e7fa7cd664e78"
+    "mtime": 1797420662.614813,
+    "seen": 1797524746.826071,
+    "ast_hash": "e7128725fad8d067634332528defcec3",
+    "semantic_hash": ""
   },
   "frontend/src/shared/ui/ConfirmDialog.tsx": {
     "mtime": 1797083244.788841,
@@ -900,93 +900,939 @@
     "semantic_hash": "f8b4f62d384defa0a559bdbbaacb0540"
   },
   "README.md": {
-    "mtime": 1797087703.4221215,
-    "seen": 1797234778.857478,
-    "ast_hash": "8491b2131a4f8ea53dd8a5da8972251c",
-    "semantic_hash": "8491b2131a4f8ea53dd8a5da8972251c"
-  },
-  "docs/01-research-verification.md": {
-    "mtime": 1797023162.0548282,
-    "seen": 1797234778.857478,
-    "ast_hash": "2aebe37c8c9d621387154121c5c15821",
-    "semantic_hash": "2aebe37c8c9d621387154121c5c15821"
-  },
-  "docs/02-architecture-and-contracts.md": {
-    "mtime": 1797023561.6787677,
-    "seen": 1797234778.857478,
-    "ast_hash": "755e584641fffd653ecf7124d7c19543",
-    "semantic_hash": "755e584641fffd653ecf7124d7c19543"
+    "mtime": 1797425547.6979742,
+    "seen": 1797524746.827091,
+    "ast_hash": "bc5e5c1cdc7303418ac1048d89a0efef",
+    "semantic_hash": ""
   },
   "frontend/index.html": {
-    "mtime": 1797082108.1659043,
-    "seen": 1797234778.857478,
-    "ast_hash": "d3938f98b2a5ca1b3620a5bb62a9412a",
-    "semantic_hash": "d3938f98b2a5ca1b3620a5bb62a9412a"
+    "mtime": 1797420662.4858036,
+    "seen": 1797524746.827091,
+    "ast_hash": "f35233e4d2f7a2a8fdc6c487d921487c",
+    "semantic_hash": ""
   },
-  "frontend/pulseguard-eval.html": {
-    "mtime": 1797148529.5381489,
-    "seen": 1797234778.857478,
-    "ast_hash": "03b63178059dbd26b051129f0995e5a1",
-    "semantic_hash": "03b63178059dbd26b051129f0995e5a1"
+  "backend/src/main/java/com/pulseguard/ai/AiAssistantController.java": {
+    "mtime": 1797435595.7124863,
+    "seen": 1797524746.8215187,
+    "ast_hash": "a8f1af9bb8f088237144aa93c1553355",
+    "semantic_hash": ""
   },
-  "future_plans.md": {
-    "mtime": 1797151831.2380733,
-    "seen": 1797234778.857478,
-    "ast_hash": "ab55d6b5722373544d6364f295c57b9d",
-    "semantic_hash": "ab55d6b5722373544d6364f295c57b9d"
+  "backend/src/main/java/com/pulseguard/ai/AiAssistantService.java": {
+    "mtime": 1797524570.0789053,
+    "seen": 1797524746.8215187,
+    "ast_hash": "9809e5eab56c88e61761aec7896c1e55",
+    "semantic_hash": ""
   },
-  "specs/001-silent-failure-monitor/checklists/architecture-security-quality.md": {
+  "backend/src/main/java/com/pulseguard/ai/AssistantPromptFactory.java": {
+    "mtime": 1797524548.6102793,
+    "seen": 1797524746.822081,
+    "ast_hash": "af87158ca1a711ba46073ecdcbc3a700",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/ai/LlmModelCatalogService.java": {
+    "mtime": 1797451035.896048,
+    "seen": 1797524746.822081,
+    "ast_hash": "fb7d47d5facf7f9dde2412ed5a2b401c",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/ai/MultiProviderLlmClient.java": {
+    "mtime": 1797524570.048272,
+    "seen": 1797524746.822081,
+    "ast_hash": "dcd49438e21616d6d20fe150940e3765",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/ai/PostMortemController.java": {
+    "mtime": 1797343615.0525022,
+    "seen": 1797524746.822081,
+    "ast_hash": "858e835c90cca6f374123517c3d34310",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/ai/ServerLlmFallbackChain.java": {
+    "mtime": 1797435595.7221508,
+    "seen": 1797524746.822081,
+    "ast_hash": "fe53d218a84fc3d801be894a72819a1c",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/ai/UserApiKeyService.java": {
+    "mtime": 1797435595.7221508,
+    "seen": 1797524746.822081,
+    "ast_hash": "12f53d37ab75c8c8cd215ae794118ef6",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/alert/EmailTemplateRenderer.java": {
+    "mtime": 1797425547.721807,
+    "seen": 1797524746.822641,
+    "ast_hash": "9d19fad8e03612de8b73b196bcf9db11",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/auth/AuthActionTokenEntity.java": {
+    "mtime": 1797265128.2965786,
+    "seen": 1797524746.822641,
+    "ast_hash": "fb421fdefcde04f990e60a9240667271",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/auth/AuthActionTokenRepository.java": {
+    "mtime": 1797265128.388341,
+    "seen": 1797524746.822641,
+    "ast_hash": "ebc0e80a5eee73a4187371e25f25ad88",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/auth/AuthLifecycleController.java": {
+    "mtime": 1797265165.104417,
+    "seen": 1797524746.822641,
+    "ast_hash": "7e5afdc519eeb7080404393b91d0b020",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/auth/AuthRateLimitFilter.java": {
+    "mtime": 1797277680.9489038,
+    "seen": 1797524746.822641,
+    "ast_hash": "f86f8a76a5b2146b118b388125273613",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/auth/OAuth2SecurityConfig.java": {
+    "mtime": 1797417924.2710013,
+    "seen": 1797524746.822641,
+    "ast_hash": "da6dde206a2ae3902a6f61d2957c4b49",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/auth/OAuth2SuccessHandler.java": {
+    "mtime": 1797268857.959907,
+    "seen": 1797524746.822641,
+    "ast_hash": "75d59e8108cf06c5b361ffeb97b784ac",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/auth/PasswordResetAndVerifyService.java": {
+    "mtime": 1797420662.7819996,
+    "seen": 1797524746.822641,
+    "ast_hash": "ec69e2c783e766cd17d0c6f0cf8aa05a",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/auth/RecoveryCodeService.java": {
+    "mtime": 1797265164.9199107,
+    "seen": 1797524746.822641,
+    "ast_hash": "8400b4f6039482badfe0877d31c1c382",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/auth/RefreshCookieHelper.java": {
+    "mtime": 1797277681.0354438,
+    "seen": 1797524746.822641,
+    "ast_hash": "bac3c5ed92306f895a459b227bed1b2d",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/auth/SessionController.java": {
+    "mtime": 1797277681.298334,
+    "seen": 1797524746.822641,
+    "ast_hash": "b7baf5a1e248f7e58ef43e69e80b1d59",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/checker/JourneyStepRunner.java": {
+    "mtime": 1797268950.7735298,
+    "seen": 1797524746.822641,
+    "ast_hash": "772cc9bfd30720f6d9ae82127fd27ad9",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/checker/TlsCertExtractor.java": {
+    "mtime": 1797268950.5515628,
+    "seen": 1797524746.822641,
+    "ast_hash": "e117ab45eae1dc531f073a04ccd7efbd",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/common/ConsumerSupport.java": {
+    "mtime": 1797278099.9683554,
+    "seen": 1797524746.823255,
+    "ast_hash": "faea160a4d0e91ffeb2137972343be54",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/common/PinnedHttpClientFactory.java": {
+    "mtime": 1797277949.0517077,
+    "seen": 1797524746.823255,
+    "ast_hash": "e2f4c691aaa82cc5023f21e2f18516bd",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/common/RealtimeEventBus.java": {
+    "mtime": 1797268950.1853454,
+    "seen": 1797524746.823255,
+    "ast_hash": "b005d5cfadd10ce66b3876c1777ebf8b",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/common/StreamController.java": {
+    "mtime": 1797268950.3146513,
+    "seen": 1797524746.823255,
+    "ast_hash": "2c658e9cfd70fc5b170268b8cb1a0ca6",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/monitor/MonitorBatchService.java": {
+    "mtime": 1797265979.1240602,
+    "seen": 1797524746.8238287,
+    "ast_hash": "2f66526dcfd81c3662d1c4e6178f6a1a",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/monitor/MonitorCacheHelper.java": {
+    "mtime": 1797266316.015883,
+    "seen": 1797524746.8238287,
+    "ast_hash": "e2f111c69502af869c5c22f84a0dda05",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/monitor/MonitorSlaService.java": {
+    "mtime": 1797270117.946422,
+    "seen": 1797524746.8238287,
+    "ast_hash": "e0682d75e12cdfef5fbc88d8786ac53c",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/workspace/DeployCanaryController.java": {
+    "mtime": 1797270119.081931,
+    "seen": 1797524746.8238287,
+    "ast_hash": "1660e9463ddb3fdd3ef8139aca5c5340",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/workspace/DeployCanaryService.java": {
+    "mtime": 1797270316.1188152,
+    "seen": 1797524746.8238287,
+    "ast_hash": "27845aece1cabf0fb9d93ed8493095f6",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/workspace/MonitorGroupEntity.java": {
+    "mtime": 1797265847.376423,
+    "seen": 1797524746.8238287,
+    "ast_hash": "ea685777b486aef2999acb2a00d6256c",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/workspace/MonitorGroupRepository.java": {
+    "mtime": 1797265847.777557,
+    "seen": 1797524746.8238287,
+    "ast_hash": "8d42da12ced39818ac8072c909641f83",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/workspace/StatusPageController.java": {
+    "mtime": 1797270118.430806,
+    "seen": 1797524746.8238287,
+    "ast_hash": "9d576364aceb2e04a8642647c049482e",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/workspace/StatusPageService.java": {
+    "mtime": 1797420662.7845366,
+    "seen": 1797524746.8238287,
+    "ast_hash": "88e4224a79bfb73b2ad09a40f3f09441",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/workspace/WorkspaceAccessService.java": {
+    "mtime": 1797265874.7324722,
+    "seen": 1797524746.8238287,
+    "ast_hash": "4e7271261208026403fb6a2f7620fc9a",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/workspace/WorkspaceActivityLogEntity.java": {
+    "mtime": 1797268896.1566572,
+    "seen": 1797524746.8238287,
+    "ast_hash": "c4516e1af91f7eeff7e7eba36ce3ecee",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/workspace/WorkspaceActivityLogRepository.java": {
+    "mtime": 1797265847.708916,
+    "seen": 1797524746.8238287,
+    "ast_hash": "2383ac4b4b6c6d71184e83afcae899af",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/workspace/WorkspaceActivityService.java": {
+    "mtime": 1797265874.868441,
+    "seen": 1797524746.8238287,
+    "ast_hash": "51e166d8e4a0c95bd2428d82df7bc2c3",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/workspace/WorkspaceController.java": {
+    "mtime": 1797265875.1973462,
+    "seen": 1797524746.8238287,
+    "ast_hash": "3638e19338e752bf27329e8a0b628247",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/workspace/WorkspaceDeployKeyEntity.java": {
+    "mtime": 1797277574.3598292,
+    "seen": 1797524746.8238287,
+    "ast_hash": "4f46a67b66ceb1802ec047371b226749",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/workspace/WorkspaceDeployKeyRepository.java": {
+    "mtime": 1797268896.6750393,
+    "seen": 1797524746.8238287,
+    "ast_hash": "15483b2a1993bee7e01d210151d45c03",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/workspace/WorkspaceDtos.java": {
+    "mtime": 1797270146.5774353,
+    "seen": 1797524746.8238287,
+    "ast_hash": "2860da97b0b842d242ea7570de381a24",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/workspace/WorkspaceEntity.java": {
+    "mtime": 1797268895.7040608,
+    "seen": 1797524746.8238287,
+    "ast_hash": "c17074e89d99d7f6b66e26f37c6e9249",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/workspace/WorkspaceInviteEntity.java": {
+    "mtime": 1797265847.217261,
+    "seen": 1797524746.8238287,
+    "ast_hash": "79311c64d3e692ec9a1877b099e754e5",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/workspace/WorkspaceInviteRepository.java": {
+    "mtime": 1797265847.6464396,
+    "seen": 1797524746.8238287,
+    "ast_hash": "569ba6d9d5176b0ebe673245c5a537a8",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/workspace/WorkspaceMemberEntity.java": {
+    "mtime": 1797265847.121883,
+    "seen": 1797524746.8238287,
+    "ast_hash": "e1044f4e3f78d3ed296361d172408385",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/workspace/WorkspaceMemberRepository.java": {
+    "mtime": 1797265847.5664468,
+    "seen": 1797524746.8238287,
+    "ast_hash": "27d91a1539560f700963ae302cb10180",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/workspace/WorkspaceRepository.java": {
+    "mtime": 1797268895.9471269,
+    "seen": 1797524746.8238287,
+    "ast_hash": "2747096eb5b0ff1215dd736b1df35cae",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/com/pulseguard/workspace/WorkspaceService.java": {
+    "mtime": 1797427966.7362196,
+    "seen": 1797524746.8238287,
+    "ast_hash": "b24147f1d67ec26ce7f8a18ad8517609",
+    "semantic_hash": ""
+  },
+  "backend/src/test/java/com/pulseguard/ai/AiAssistantIsolationTest.java": {
+    "mtime": 1797263842.3938475,
+    "seen": 1797524746.8244412,
+    "ast_hash": "99ebea88f2c862c28516c3204f7d161d",
+    "semantic_hash": ""
+  },
+  "backend/src/test/java/com/pulseguard/ai/ByokModelRoutingAndDiscoveryTest.java": {
+    "mtime": 1797435595.729388,
+    "seen": 1797524746.8244412,
+    "ast_hash": "a65ef6e2c72e0531418753700f9a0230",
+    "semantic_hash": ""
+  },
+  "backend/src/test/java/com/pulseguard/ai/LlmModelCatalogServiceTest.java": {
+    "mtime": 1797435595.729388,
+    "seen": 1797524746.8244412,
+    "ast_hash": "7805abbd80e0186a4e9a7c323ec9f894",
+    "semantic_hash": ""
+  },
+  "backend/src/test/java/com/pulseguard/ai/MultiProviderLlmClientTest.java": {
+    "mtime": 1797449858.3462863,
+    "seen": 1797524746.8244412,
+    "ast_hash": "ab06cf1d25e6312829e41f2589d44e77",
+    "semantic_hash": ""
+  },
+  "backend/src/test/java/com/pulseguard/ai/ServerLlmFallbackChainTest.java": {
+    "mtime": 1797449884.0532417,
+    "seen": 1797524746.8244412,
+    "ast_hash": "93ea055b370f62ed33b220a360a96716",
+    "semantic_hash": ""
+  },
+  "backend/src/test/java/com/pulseguard/alert/EmailTemplateRendererTest.java": {
+    "mtime": 1797251243.669216,
+    "seen": 1797524746.8244412,
+    "ast_hash": "76ca5a0c458915d43393043db16fb6f9",
+    "semantic_hash": ""
+  },
+  "backend/src/test/java/com/pulseguard/auth/AuthSecurityHardeningTest.java": {
+    "mtime": 1797277744.830782,
+    "seen": 1797524746.8244412,
+    "ast_hash": "81cff3871c0fae881de21794aa01bc93",
+    "semantic_hash": ""
+  },
+  "backend/src/test/java/com/pulseguard/auth/OAuth2RedirectUriTest.java": {
+    "mtime": 1797417924.338147,
+    "seen": 1797524746.8244412,
+    "ast_hash": "f4d4d5b562c90bc81781702ad86c3a0b",
+    "semantic_hash": ""
+  },
+  "backend/src/test/java/com/pulseguard/auth/PasswordResetAndOAuth2Test.java": {
+    "mtime": 1797265187.748562,
+    "seen": 1797524746.8244412,
+    "ast_hash": "c6b25fd929a7d2ea8515b14666ab05d6",
+    "semantic_hash": ""
+  },
+  "backend/src/test/java/com/pulseguard/auth/RefreshCookieAndSessionTest.java": {
+    "mtime": 1797277745.1918576,
+    "seen": 1797524746.8244412,
+    "ast_hash": "a421e0512282da7d6701d4405a4855bb",
+    "semantic_hash": ""
+  },
+  "backend/src/test/java/com/pulseguard/common/ActuatorHealthProbesTest.java": {
+    "mtime": 1797263779.7437048,
+    "seen": 1797524746.8244412,
+    "ast_hash": "2f9ca8aedce0f548ab7a88576bb44b28",
+    "semantic_hash": ""
+  },
+  "backend/src/test/java/com/pulseguard/common/DnsRebindingProtectionTest.java": {
+    "mtime": 1797277876.3716986,
+    "seen": 1797524746.8244412,
+    "ast_hash": "8302fe9a3fcb2160fd358165d6ed1df5",
+    "semantic_hash": ""
+  },
+  "backend/src/test/java/com/pulseguard/monitor/MonitorBatchServiceTest.java": {
+    "mtime": 1797259089.5606573,
+    "seen": 1797524746.825027,
+    "ast_hash": "1582ab5f3d9487d652c4a90a92de931d",
+    "semantic_hash": ""
+  },
+  "backend/src/test/java/com/pulseguard/workspace/WaveDFeaturesTest.java": {
+    "mtime": 1797270978.4104488,
+    "seen": 1797524746.8255444,
+    "ast_hash": "63eac943cf5c218b0ee26313e2bbdd8c",
+    "semantic_hash": ""
+  },
+  "backend/src/test/java/com/pulseguard/workspace/WorkspaceAccessAndGroupTest.java": {
+    "mtime": 1797266212.2656324,
+    "seen": 1797524746.8255444,
+    "ast_hash": "cf4c25585e0ebe096fab3f4d0bdeeffd",
+    "semantic_hash": ""
+  },
+  "compose.prod.yaml": {
+    "mtime": 1797277698.1068048,
+    "seen": 1797524746.8255444,
+    "ast_hash": "1b69ee932a6c44ccefbca450d057cb71",
+    "semantic_hash": ""
+  },
+  "frontend/public/manifest.json": {
+    "mtime": 1797420662.5281756,
+    "seen": 1797524746.8255444,
+    "ast_hash": "663c599f49b61149768beb9e52067bbf",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/assistant/AiAssistantPage.tsx": {
+    "mtime": 1797524626.009246,
+    "seen": 1797524746.8255444,
+    "ast_hash": "7b249fda85cdf25176dd36524da40e91",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/assistant/AssistantAnswerBody.tsx": {
+    "mtime": 1797524594.4890316,
+    "seen": 1797524746.8255444,
+    "ast_hash": "a5ae96961a76d63be848243fca004078",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/assistant/AssistantAnswerList.tsx": {
+    "mtime": 1797524625.9758263,
+    "seen": 1797524746.8255444,
+    "ast_hash": "ebd6cfbfd5a5dad4688cab95ea655352",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/assistant/AssistantAskForm.tsx": {
+    "mtime": 1797524678.5490854,
+    "seen": 1797524746.8255444,
+    "ast_hash": "f9b40d9649f71e33a897c03715f16827",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/assistant/AssistantMarkdown.tsx": {
+    "mtime": 1797524594.45826,
+    "seen": 1797524746.8255444,
+    "ast_hash": "bb5b637b22a30eed511e1e017319ffbd",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/assistant/AssistantThinkingSteps.tsx": {
+    "mtime": 1797524637.956298,
+    "seen": 1797524746.8255444,
+    "ast_hash": "fa8e6d3e6f9b66a818a69e7d73eb63af",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/assistant/normalizeAnswer.ts": {
+    "mtime": 1797524594.4313195,
+    "seen": 1797524746.8255444,
+    "ast_hash": "af821571982d7ab845dd507fbc0484e8",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/auth/ForgotPasswordPage.tsx": {
+    "mtime": 1797265226.672312,
+    "seen": 1797524746.8255444,
+    "ast_hash": "4e2462e45d81d15d5d4658c4a06488ca",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/auth/GuestRoute.tsx": {
+    "mtime": 1797265246.000919,
+    "seen": 1797524746.8255444,
+    "ast_hash": "296913c7b168362894c270751750ec6d",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/auth/OAuthCallbackPage.tsx": {
+    "mtime": 1797265226.9038076,
+    "seen": 1797524746.8255444,
+    "ast_hash": "9b7f9ef043147b52fcd9d8ca2617e859",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/auth/ResetPasswordPage.tsx": {
+    "mtime": 1797265226.8192668,
+    "seen": 1797524746.8255444,
+    "ast_hash": "41b65a82f7a8dccbecd0468ed734a821",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/auth/VerifyEmailPage.tsx": {
+    "mtime": 1797420662.6975071,
+    "seen": 1797524746.8255444,
+    "ast_hash": "743f0ce314bf2263e16acb6e529f2373",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/chaos/ChaosPayloadPreview.tsx": {
+    "mtime": 1797260322.943229,
+    "seen": 1797524746.8255444,
+    "ast_hash": "209e4014cfb1ec2e1d22b88336d4f715",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/chaos/ChaosWalkthroughStepper.tsx": {
+    "mtime": 1797260327.1771207,
+    "seen": 1797524746.8255444,
+    "ast_hash": "861c6da460bfdc0c1b29f468451f8b38",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/incidents/PostMortemCard.tsx": {
+    "mtime": 1797270208.167625,
+    "seen": 1797524746.8255444,
+    "ast_hash": "09f3830e1329a4c2946edfc7957fbe44",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/monitors/BeginnerGuideStrip.tsx": {
+    "mtime": 1797420662.7378879,
+    "seen": 1797524746.8255444,
+    "ast_hash": "7fe67e33c87c8d769ef5ea67b5e4d49d",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/monitors/DashboardTelemetryPanel.tsx": {
+    "mtime": 1797420662.7384562,
+    "seen": 1797524746.8255444,
+    "ast_hash": "220c3ca4e54ea0858bc10a8afed40081",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/monitors/MonitorGroupCards.tsx": {
+    "mtime": 1797266155.6900673,
+    "seen": 1797524746.8255444,
+    "ast_hash": "e4d6ca0fa309ed29006a8e213396cb81",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/monitors/MonitorSlaAndJourneyPanel.tsx": {
+    "mtime": 1797270207.942717,
+    "seen": 1797524746.8255444,
+    "ast_hash": "b8d53aec74dac9893c922d4e378ff90d",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/monitors/MonitorStackFields.tsx": {
+    "mtime": 1797259114.3839614,
+    "seen": 1797524746.8255444,
+    "ast_hash": "1e9adbb0b8eaef854aa403329352fa96",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/monitors/MonitorsTable.tsx": {
+    "mtime": 1797341369.940763,
+    "seen": 1797524746.8255444,
+    "ast_hash": "664405b3922015cfb69663b5d9121769",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/public/LandingPitchPage.tsx": {
+    "mtime": 1797420662.656721,
+    "seen": 1797524746.8255444,
+    "ast_hash": "73f8c2c1b01ccfaa4f1e93892d87d497",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/public/LandingProductPreview.tsx": {
+    "mtime": 1797341370.5085356,
+    "seen": 1797524746.8255444,
+    "ast_hash": "85af29a3e124667df1b8bf075f9efbb3",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/public/LegalPages.tsx": {
+    "mtime": 1797420662.656721,
+    "seen": 1797524746.8255444,
+    "ast_hash": "a4fa69023261994fa83e34ced56cd419",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/public/PublicStatusPage.tsx": {
+    "mtime": 1797420662.6582508,
+    "seen": 1797524746.8255444,
+    "ast_hash": "e9fb4cc973f3363ba0e6833e84689021",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/settings/ActiveSessionsCard.tsx": {
+    "mtime": 1797277698.4344623,
+    "seen": 1797524746.8255444,
+    "ast_hash": "943209a7a7d4bbcc21c0960fc7a78d50",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/settings/ByokKeyCard.tsx": {
+    "mtime": 1797435595.7404938,
+    "seen": 1797524746.8255444,
+    "ast_hash": "95f9beda616cf042ecc2bda60552b5be",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/settings/ByokModelPicker.tsx": {
+    "mtime": 1797435595.7415254,
+    "seen": 1797524746.8255444,
+    "ast_hash": "dbda70760235d03adcf4b1128411615d",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/settings/RecoveryCodeCard.tsx": {
+    "mtime": 1797265226.997203,
+    "seen": 1797524746.8255444,
+    "ast_hash": "f99d81c0808d6abbcdb46c9488e00aa0",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/settings/SettingsPage.tsx": {
+    "mtime": 1797420662.7907367,
+    "seen": 1797524746.8255444,
+    "ast_hash": "bbeb57f20afac6f26166f2b0142539b4",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/workspaces/AcceptInvitePage.tsx": {
+    "mtime": 1797266130.6120827,
+    "seen": 1797524746.8255444,
+    "ast_hash": "c682eb2dec4a53e4f0e8fed4fe0e818a",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/workspaces/WorkspaceActivityFeed.tsx": {
+    "mtime": 1797266155.5353293,
+    "seen": 1797524746.8255444,
+    "ast_hash": "8eaa9b84a5ec93811278193da13b396b",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/workspaces/WorkspaceDeployAndStatusCard.tsx": {
+    "mtime": 1797270208.3659527,
+    "seen": 1797524746.8255444,
+    "ast_hash": "ff25f25552449f5e8c1ac3ae9df38396",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/workspaces/WorkspaceSwitcher.tsx": {
+    "mtime": 1797343177.324801,
+    "seen": 1797524746.8255444,
+    "ast_hash": "3eb46427cc7cc63b9d5920cdd808f680",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/workspaces/WorkspaceTeamCard.tsx": {
+    "mtime": 1797266155.38762,
+    "seen": 1797524746.8255444,
+    "ast_hash": "944cc0791e4962a99814590b28d779e9",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/workspaces/useWorkspaces.ts": {
+    "mtime": 1797266130.42072,
+    "seen": 1797524746.8255444,
+    "ast_hash": "3fd2c4284798ede5bc0d504df5459fd9",
+    "semantic_hash": ""
+  },
+  "frontend/src/shared/analytics/errorReporting.ts": {
+    "mtime": 1797420662.7932618,
+    "seen": 1797524746.826071,
+    "ast_hash": "dc392130e4ca246f6954848a61c00c56",
+    "semantic_hash": ""
+  },
+  "frontend/src/shared/analytics/ga4.ts": {
+    "mtime": 1797259833.668041,
+    "seen": 1797524746.826071,
+    "ast_hash": "b3e74ef246117d9220d6dded1af7a5f4",
+    "semantic_hash": ""
+  },
+  "frontend/src/shared/api/waveDTypes.ts": {
+    "mtime": 1797270206.8926668,
+    "seen": 1797524746.826071,
+    "ast_hash": "2b71917b1231288cc1e449cacb46e85e",
+    "semantic_hash": ""
+  },
+  "frontend/src/shared/realtime/useRealtimeEvents.ts": {
+    "mtime": 1797270207.2936714,
+    "seen": 1797524746.826071,
+    "ast_hash": "90708f56d470ec0635b742871eb66bec",
+    "semantic_hash": ""
+  },
+  "frontend/src/shared/store/workspaceStore.ts": {
+    "mtime": 1797266129.6803691,
+    "seen": 1797524746.826071,
+    "ast_hash": "c0fdfc913588c81920929931755c96a4",
+    "semantic_hash": ""
+  },
+  "frontend/src/shared/ui/AppErrorBoundary.tsx": {
+    "mtime": 1797270225.2383344,
+    "seen": 1797524746.826071,
+    "ast_hash": "c39711218b506c47e69ca897866373f4",
+    "semantic_hash": ""
+  },
+  "frontend/src/shared/ui/CommandPalette.tsx": {
+    "mtime": 1797270270.342262,
+    "seen": 1797524746.826071,
+    "ast_hash": "b5e391ef95a02e65d48d6ad6963308c3",
+    "semantic_hash": ""
+  },
+  "frontend/src/shared/ui/CookieConsentBanner.tsx": {
+    "mtime": 1797420662.6153467,
+    "seen": 1797524746.826071,
+    "ast_hash": "4b917357119215dfdecf285ea7689cbe",
+    "semantic_hash": ""
+  },
+  "frontend/src/shared/ui/GlobalFooter.tsx": {
+    "mtime": 1797420662.6158755,
+    "seen": 1797524746.826071,
+    "ast_hash": "811ca33434000849cbc7897cff8f3c86",
+    "semantic_hash": ""
+  },
+  "frontend/src/shared/ui/LiveTelemetryChart.tsx": {
+    "mtime": 1797341443.111596,
+    "seen": 1797524746.826071,
+    "ast_hash": "b2388d1428ad524e44023fce1994cd87",
+    "semantic_hash": ""
+  },
+  "frontend/src/shared/ui/NotFoundPage.tsx": {
+    "mtime": 1797259466.017623,
+    "seen": 1797524746.826071,
+    "ast_hash": "dc2bfee5502954f995426e3508450f7a",
+    "semantic_hash": ""
+  },
+  "frontend/src/shared/ui/OfflineBanner.tsx": {
+    "mtime": 1797259443.8176882,
+    "seen": 1797524746.826071,
+    "ast_hash": "6114597d19341ab3defe8f54fe39bf47",
+    "semantic_hash": ""
+  },
+  "frontend/src/shared/ui/SkeletonCard.tsx": {
+    "mtime": 1797259465.8448951,
+    "seen": 1797524746.826071,
+    "ast_hash": "84a69a26dc337a24876017b162241e56",
+    "semantic_hash": ""
+  },
+  "frontend/src/shared/ui/ThemeToggle.tsx": {
+    "mtime": 1797259833.8538954,
+    "seen": 1797524746.826071,
+    "ast_hash": "a25e95a9798d0454936991ec28edc3fe",
+    "semantic_hash": ""
+  },
+  "frontend/src/shared/utils/exportData.ts": {
+    "mtime": 1797259833.82963,
+    "seen": 1797524746.826071,
+    "ast_hash": "60c5832dd828deb0a575a256a7a33ffa",
+    "semantic_hash": ""
+  },
+  "frontend/vercel.json": {
+    "mtime": 1797331934.628177,
+    "seen": 1797524746.826071,
+    "ast_hash": "d751b2c597633524154de623c21327e6",
+    "semantic_hash": ""
+  },
+  "render.yaml": {
+    "mtime": 1797435595.743313,
+    "seen": 1797524746.826071,
+    "ast_hash": "3961b31885fd87b3cd935bb182025031",
+    "semantic_hash": ""
+  },
+  ".github/copilot-instructions.md": {
+    "mtime": 1797271483.3650398,
+    "seen": 1797524746.826071,
+    "ast_hash": "ee87418a3a102914465baa4f555220f1",
+    "semantic_hash": ""
+  },
+  ".github/instructions/backend.instructions.md": {
+    "mtime": 1797271483.3925638,
+    "seen": 1797524746.826071,
+    "ast_hash": "fe52f29573052bc96e546e4e3190fb61",
+    "semantic_hash": ""
+  },
+  ".github/instructions/frontend.instructions.md": {
+    "mtime": 1797271483.4163406,
+    "seen": 1797524746.826071,
+    "ast_hash": "3727ef7810adf32cdff4d348a44452c7",
+    "semantic_hash": ""
+  },
+  "docs/README.md": {
+    "mtime": 1797425547.7012248,
+    "seen": 1797524746.827091,
+    "ast_hash": "0938b284e70705c764f974e086eeba5a",
+    "semantic_hash": ""
+  },
+  "docs/architecture/01-research-verification.md": {
+    "mtime": 1797023162.0548282,
+    "seen": 1797524746.827091,
+    "ast_hash": "2aebe37c8c9d621387154121c5c15821",
+    "semantic_hash": ""
+  },
+  "docs/architecture/02-architecture-and-contracts.md": {
+    "mtime": 1797023561.6787677,
+    "seen": 1797524746.827091,
+    "ast_hash": "755e584641fffd653ecf7124d7c19543",
+    "semantic_hash": ""
+  },
+  "docs/architecture/pulseguard-review.md": {
+    "mtime": 1796848030.8587463,
+    "seen": 1797524746.827091,
+    "ast_hash": "a4530a65bc72bd091233c33e2d6e966f",
+    "semantic_hash": ""
+  },
+  "docs/future_plans.md": {
+    "mtime": 1797420662.7876942,
+    "seen": 1797524746.827091,
+    "ast_hash": "6ac1858bdf5c519075b26747c3ae2c4c",
+    "semantic_hash": ""
+  },
+  "docs/guide/pulseguard-illustrated-guide.md": {
+    "mtime": 1797236504.9410043,
+    "seen": 1797524746.827091,
+    "ast_hash": "47e787a65fc44b7598344a22fef23718",
+    "semantic_hash": ""
+  },
+  "docs/roadmap/01-v2-master-plan.md": {
+    "mtime": 1797248270.9565902,
+    "seen": 1797524746.827091,
+    "ast_hash": "dc0387dff21f6903fe684d380a3a1159",
+    "semantic_hash": ""
+  },
+  "docs/roadmap/02-execution-orchestration-prompt.md": {
+    "mtime": 1797250098.1510644,
+    "seen": 1797524746.827091,
+    "ast_hash": "12304b1171d97f81668d1ac227106b89",
+    "semantic_hash": ""
+  },
+  "docs/roadmap/hosting-ops-runbook.md": {
+    "mtime": 1797268852.3345456,
+    "seen": 1797524746.827091,
+    "ast_hash": "b493ae9e4830ced26bb35913b36677bd",
+    "semantic_hash": ""
+  },
+  "docs/roadmap/neon-ops-and-recovery.md": {
+    "mtime": 1797263689.3830714,
+    "seen": 1797524746.827091,
+    "ast_hash": "2e8ff1df0df8c2749057730d62dcf9e8",
+    "semantic_hash": ""
+  },
+  "docs/roadmap/progress.md": {
+    "mtime": 1797420662.7886057,
+    "seen": 1797524746.827091,
+    "ast_hash": "9fb0ae3bbc2f0404db5d25df569582a6",
+    "semantic_hash": ""
+  },
+  "docs/specs/001-silent-failure-monitor/checklists/architecture-security-quality.md": {
     "mtime": 1797023690.6703217,
-    "seen": 1797234778.857478,
+    "seen": 1797524746.827091,
     "ast_hash": "aa013103baf3bf62f9bb230621fb3f78",
-    "semantic_hash": "aa013103baf3bf62f9bb230621fb3f78"
+    "semantic_hash": ""
   },
-  "specs/001-silent-failure-monitor/checklists/requirements.md": {
+  "docs/specs/001-silent-failure-monitor/checklists/requirements.md": {
     "mtime": 1797023375.0798185,
-    "seen": 1797234778.857478,
+    "seen": 1797524746.827091,
     "ast_hash": "6ff31e7498b46b40c9219b0de01526b4",
-    "semantic_hash": "6ff31e7498b46b40c9219b0de01526b4"
+    "semantic_hash": ""
   },
-  "specs/001-silent-failure-monitor/contracts/rest-and-events.md": {
+  "docs/specs/001-silent-failure-monitor/contracts/rest-and-events.md": {
     "mtime": 1797023473.717349,
-    "seen": 1797234778.857478,
+    "seen": 1797524746.827091,
     "ast_hash": "c4963a46c2595d86bcc2a69e94b86332",
-    "semantic_hash": "c4963a46c2595d86bcc2a69e94b86332"
+    "semantic_hash": ""
   },
-  "specs/001-silent-failure-monitor/data-model.md": {
+  "docs/specs/001-silent-failure-monitor/data-model.md": {
     "mtime": 1797023473.6935635,
-    "seen": 1797234778.857478,
+    "seen": 1797524746.827091,
     "ast_hash": "7f98174c8b45b2f2a6128553539f8ff9",
-    "semantic_hash": "7f98174c8b45b2f2a6128553539f8ff9"
+    "semantic_hash": ""
   },
-  "specs/001-silent-failure-monitor/plan.md": {
+  "docs/specs/001-silent-failure-monitor/plan.md": {
     "mtime": 1797023561.6568944,
-    "seen": 1797234778.857478,
+    "seen": 1797524746.827091,
     "ast_hash": "a1cd8e8deac714037989af5f7d26f6fe",
-    "semantic_hash": "a1cd8e8deac714037989af5f7d26f6fe"
+    "semantic_hash": ""
   },
-  "specs/001-silent-failure-monitor/quickstart.md": {
+  "docs/specs/001-silent-failure-monitor/quickstart.md": {
     "mtime": 1797023473.7445188,
-    "seen": 1797234778.857478,
+    "seen": 1797524746.827091,
     "ast_hash": "411605a9c08a19cf5e0c27dda26a5e12",
-    "semantic_hash": "411605a9c08a19cf5e0c27dda26a5e12"
+    "semantic_hash": ""
   },
-  "specs/001-silent-failure-monitor/research.md": {
+  "docs/specs/001-silent-failure-monitor/research.md": {
     "mtime": 1797023375.56711,
-    "seen": 1797234778.857478,
+    "seen": 1797524746.827091,
     "ast_hash": "5ee7d69fdf2c864e50ea208b5449a212",
-    "semantic_hash": "5ee7d69fdf2c864e50ea208b5449a212"
+    "semantic_hash": ""
   },
-  "specs/001-silent-failure-monitor/spec.md": {
+  "docs/specs/001-silent-failure-monitor/spec.md": {
     "mtime": 1797023374.577027,
-    "seen": 1797234778.857478,
+    "seen": 1797524746.827091,
     "ast_hash": "7cd6cb6db729123045f4114136470038",
-    "semantic_hash": "7cd6cb6db729123045f4114136470038"
+    "semantic_hash": ""
   },
-  "specs/001-silent-failure-monitor/tasks.md": {
+  "docs/specs/001-silent-failure-monitor/tasks.md": {
     "mtime": 1797087673.475576,
-    "seen": 1797234778.857478,
+    "seen": 1797524746.827091,
     "ast_hash": "4cac94fa129f152bfa730effc2bdd134",
-    "semantic_hash": "4cac94fa129f152bfa730effc2bdd134"
+    "semantic_hash": ""
+  },
+  "frontend/public/.well-known/security.txt": {
+    "mtime": 1797334644.883268,
+    "seen": 1797524746.827091,
+    "ast_hash": "e2f7f91014858191b3b680d00a4cdb8b",
+    "semantic_hash": ""
+  },
+  "frontend/public/robots.txt": {
+    "mtime": 1797259417.7582378,
+    "seen": 1797524746.827091,
+    "ast_hash": "5134450b18b33494b3e9da5a04f77946",
+    "semantic_hash": ""
+  },
+  "docs/guide/assets/01-login.png": {
+    "mtime": 1797148604.8730035,
+    "seen": 1797524746.827091,
+    "ast_hash": "3a79429dcf650963fce44b6bbb58d10c",
+    "semantic_hash": ""
+  },
+  "docs/guide/assets/02-monitors.png": {
+    "mtime": 1797148678.3231635,
+    "seen": 1797524746.827091,
+    "ast_hash": "3f3145866fb8daa74375af2aa73b3dbb",
+    "semantic_hash": ""
+  },
+  "docs/guide/assets/03-monitor-detail.png": {
+    "mtime": 1797148690.1746812,
+    "seen": 1797524746.827091,
+    "ast_hash": "a865e33e03d544f7eca5a6341a98116d",
+    "semantic_hash": ""
+  },
+  "docs/guide/assets/04-chaos.png": {
+    "mtime": 1797148637.468679,
+    "seen": 1797524746.827091,
+    "ast_hash": "bb15b9972599d18c77bcd4b473575a80",
+    "semantic_hash": ""
+  },
+  "docs/guide/assets/05-incidents.png": {
+    "mtime": 1797148722.4760165,
+    "seen": 1797524746.827091,
+    "ast_hash": "1d2f52bb819f8d0257923785f45641c8",
+    "semantic_hash": ""
+  },
+  "docs/guide/assets/06-incident-detail.png": {
+    "mtime": 1797148733.0061133,
+    "seen": 1797524746.827091,
+    "ast_hash": "dc74ff3894221060fc0ae5dc8837a689",
+    "semantic_hash": ""
+  },
+  "docs/guide/assets/07-alerts.png": {
+    "mtime": 1797148747.4108443,
+    "seen": 1797524746.827091,
+    "ast_hash": "5b2e728caaddca60b65fa8cd481702f0",
+    "semantic_hash": ""
+  },
+  "docs/guide/assets/08-ai-usage-live.png": {
+    "mtime": 1797148747.4128654,
+    "seen": 1797524746.827091,
+    "ast_hash": "0688879e6d7db8ef58094b93c206a387",
+    "semantic_hash": ""
+  },
+  "frontend/public/favicon.svg": {
+    "mtime": 1797259417.6729736,
+    "seen": 1797524746.827091,
+    "ast_hash": "cc7f293edb74616b23b98615548713f1",
+    "semantic_hash": ""
+  },
+  "frontend/package-lock.json": {
+    "mtime": 1797524543.4460769,
+    "seen": 1797524746.827091,
+    "ast_hash": "7df984f62c8d477466c9d6ba2063b9fa",
+    "semantic_hash": ""
   }
 }
