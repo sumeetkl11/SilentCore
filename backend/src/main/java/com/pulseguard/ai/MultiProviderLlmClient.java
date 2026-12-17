@@ -24,7 +24,7 @@ import java.util.function.Consumer;
 final class MultiProviderLlmClient {
 
     private static final Logger log = LoggerFactory.getLogger(MultiProviderLlmClient.class);
-    private static final int ASSISTANT_MAX_TOKENS = 768;
+    private static final int ASSISTANT_MAX_TOKENS = 1400;
     private static final RestClient HTTP = buildClient();
 
     enum Provider { GEMINI, GROQ, NVIDIA, OPENAI, ANTHROPIC, OPENROUTER }
@@ -140,10 +140,12 @@ final class MultiProviderLlmClient {
         if (root == null) throw new PulseGuardException(ErrorCode.AI_DISABLED, "Empty LLM response");
         String text = root.path("choices").path(0).path("message").path("content").asString("");
         if (text.isBlank()) throw new PulseGuardException(ErrorCode.AI_DISABLED, "LLM returned an empty reply");
+        String finish = root.path("choices").path(0).path("finish_reason").asString("");
         return new AssistantReplyResult(text.trim(),
                 root.path("usage").path("prompt_tokens").asInt(0),
                 root.path("usage").path("completion_tokens").asInt(0),
-                root.path("model").asString(model));
+                root.path("model").asString(model),
+                "length".equalsIgnoreCase(finish));
     }
 
     private static AssistantReplyResult callAnthropic(String apiKey, String model,
@@ -160,10 +162,12 @@ final class MultiProviderLlmClient {
         if (root == null) throw new PulseGuardException(ErrorCode.AI_DISABLED, "Empty Anthropic response");
         String text = root.path("content").path(0).path("text").asString("");
         if (text.isBlank()) throw new PulseGuardException(ErrorCode.AI_DISABLED, "Anthropic returned an empty reply");
+        String stop = root.path("stop_reason").asString("");
         return new AssistantReplyResult(text.trim(),
                 root.path("usage").path("input_tokens").asInt(0),
                 root.path("usage").path("output_tokens").asInt(0),
-                root.path("model").asString(model));
+                root.path("model").asString(model),
+                "max_tokens".equalsIgnoreCase(stop));
     }
 
     /** Streams an OpenAI-compatible SSE completion (60s timeout); onDelta fires per content chunk. */

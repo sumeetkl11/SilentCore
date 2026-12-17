@@ -48,7 +48,13 @@ public class AiAssistantService {
 
     public record AssistantResponse(
             String answer, AssistantMode mode, UUID incidentId, String modelName,
-            boolean usedByokKey, Integer dailyRemaining, List<String> citations) {}
+            boolean usedByokKey, Integer dailyRemaining, List<String> citations, boolean truncated) {
+        public AssistantResponse(
+                String answer, AssistantMode mode, UUID incidentId, String modelName,
+                boolean usedByokKey, Integer dailyRemaining, List<String> citations) {
+            this(answer, mode, incidentId, modelName, usedByokKey, dailyRemaining, citations, false);
+        }
+    }
 
     private final IncidentService incidentService;
     private final MonitorRepository monitorRepository;
@@ -139,7 +145,7 @@ public class AiAssistantService {
         return new AssistantResponse(
                 reply.answer(), request.mode(), incident != null ? incident.getId() : null,
                 reply.modelName(), byok.isPresent(), dailyRemaining,
-                AssistantPromptFactory.citations(request.mode(), incident));
+                AssistantPromptFactory.citations(request.mode(), incident), reply.truncated());
     }
 
     private static void validate(AssistantRequest request) {

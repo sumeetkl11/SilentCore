@@ -1,17 +1,7 @@
 package com.pulseguard.ai;
 
 import com.google.genai.Client;
-import com.google.genai.types.Content;
-import com.google.genai.types.EmbedContentConfig;
-import com.google.genai.types.EmbedContentResponse;
-import com.google.genai.types.GenerateContentConfig;
-import com.google.genai.types.GenerateContentResponse;
-import com.google.genai.types.GenerateContentResponseUsageMetadata;
-import com.google.genai.types.HttpOptions;
-import com.google.genai.types.Part;
-import com.google.genai.types.Schema;
-import com.google.genai.types.Type;
-import com.google.genai.types.UsageMetadata;
+import com.google.genai.types.*;
 import com.pulseguard.ai.AiDtos.AiExplanationDto;
 import com.pulseguard.ai.MultiProviderLlmClient.Provider;
 import com.pulseguard.common.PulseGuardException;
@@ -28,6 +18,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 @Component
 public class GeminiClientAdapter {
@@ -38,7 +29,12 @@ public class GeminiClientAdapter {
 
     public record GenerationResult(AiExplanationDto explanation, int promptTokens, int completionTokens, String modelName) {}
     public record EmbeddingResult(float[] vector, int promptTokens, String modelName) {}
-    public record AssistantReplyResult(String answer, int promptTokens, int completionTokens, String modelName) {}
+    public record AssistantReplyResult(
+            String answer, int promptTokens, int completionTokens, String modelName, boolean truncated) {
+        public AssistantReplyResult(String answer, int promptTokens, int completionTokens, String modelName) {
+            this(answer, promptTokens, completionTokens, modelName, false);
+        }
+    }
 
     private static final Schema EXPLANATION_SCHEMA = Schema.builder()
             .type(Type.Known.OBJECT)
@@ -229,9 +225,7 @@ public class GeminiClientAdapter {
 
     Client openByokClient(String trimmedApiKey) { return Client.builder().apiKey(trimmedApiKey).httpOptions(TIMEOUT_OPTIONS).build(); }
     GenerateContentResponse executeGenerateContent(Client target, String prompt, GenerateContentConfig config) { return target.models.generateContent(model, prompt, config); }
-    GenerateContentResponse executeGenerateContent(Client target, String targetModel, String prompt, GenerateContentConfig config) {
-        return model.equals(targetModel) ? executeGenerateContent(target, prompt, config) : target.models.generateContent(targetModel, prompt, config);
-    }
+    GenerateContentResponse executeGenerateContent(Client target, String targetModel, String prompt, GenerateContentConfig config) { return model.equals(targetModel) ? executeGenerateContent(target, prompt, config) : target.models.generateContent(targetModel, prompt, config); }
 
     public Optional<EmbeddingResult> embedText(String text) {
         if (client == null || text == null || text.isBlank()) return Optional.empty();
